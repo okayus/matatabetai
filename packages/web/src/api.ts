@@ -314,6 +314,17 @@ export const deleteMealPhoto = (spaceId: string, mealId: string, photoId: string
 export const linkPreviewImageUrl = (spaceId: string, mealId: string, linkId: string) =>
   `/api/spaces/${spaceId}/meals/${mealId}/links/${linkId}/image`;
 
+// --- chat（AI と記録する — requirements 20、ADR-015） --------------------------------------------
+export type ChatTurn = { role: "user" | "assistant"; text: string };
+// 会話はクライアントだけが持ち、1 通ごとに直近の文と「このチャットで記録した記録」を送る（ADR-015 §6）。
+// images は AI に見せる小さなコピー（長辺 512px の JPEG の data URL）で、保存はしない
+export type ChatBody = { today: string; messages: ChatTurn[]; records: string[]; images: string[] };
+// meals は記録した・直した記録（一覧と同じ形）。写真はまだ付いていない — photoMealId の記録に
+// この端末が既存の写真の口で送る（ADR-015 §5）
+export type ChatReply = { reply: string; meals: Meal[]; photoMealId: string | null };
+export const sendChat = (spaceId: string, body: ChatBody) =>
+  post<ChatReply>(`/api/spaces/${spaceId}/chat`, body);
+
 export const listInvites = (spaceId: string) => api<PendingInvite[]>(`/api/spaces/${spaceId}/invites`);
 export const issueInvite = (spaceId: string) => post<IssuedInvite>(`/api/spaces/${spaceId}/invites`);
 export const revokeInvite = (spaceId: string, inviteId: string) =>
@@ -352,6 +363,10 @@ export function describeFailure(f: ApiFailure): string {
       return "写真が大きすぎます（10 MB まで）。";
     case "photo_type_not_allowed":
       return "この形式の写真には対応していません（JPEG / PNG / WebP）。iPhone は 設定 → カメラ → フォーマット → 互換性優先 にすると確実です。";
+    case "ai_unavailable":
+      return "いま AI が使えません。フォームで記録してください。";
+    case "rate_limited":
+      return "続けて送りすぎました。少し待ってから送ってください。";
     case "validation_error":
       return `入力を確認してください（${f.message}）`;
     case "unauthorized":

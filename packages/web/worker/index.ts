@@ -7,6 +7,7 @@ import { csrfOriginCheck } from "./middleware/csrf";
 import { sessionMiddleware } from "./middleware/session";
 import { spaceMiddleware } from "./middleware/space";
 import { authRoutes } from "./routes/auth";
+import { chatRoutes } from "./routes/chat";
 import { inviteAcceptRoutes } from "./routes/invite-accept";
 import { mealLinkRoutes } from "./routes/meal-links";
 import { mealPhotoRoutes } from "./routes/meal-photos";
@@ -49,6 +50,7 @@ space.route("/meals", mealRoutes);
 space.route("/meals/:mealId/photos", mealPhotoRoutes);
 space.route("/meals/:mealId/links", mealLinkRoutes);
 space.route("/tags", tagRoutes);
+space.route("/chat", chatRoutes);
 protectedApi.route("/spaces/:spaceId", space);
 
 // 未知の /api/* に SPA の index.html を返さない

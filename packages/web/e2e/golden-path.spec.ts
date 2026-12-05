@@ -4,8 +4,9 @@ import { PNG_8x8 } from "./fixtures/png";
 import { enableVirtualAuthenticator } from "./helpers/webauthn";
 
 // 配線の事実: 初回登録（パスキー作成 → users/spaces/space_members/credentials/sessions）→
-// リロードでセッションが残る → 記録フォーム（dialog）を開いて投稿作成（meals/tags/meal_tags +
-// meal_cooks（作った人）+ 写真 2 枚: 縮小 → R2 → proxy 配信・304）→ 写真から記録の詳細（送り・編集で写真 1 枚削除）→
+// リロードでセッションが残る → 投稿ボタン → AI と記録するチャット（dialog）→ 記録フォーム（dialog）で投稿作成（meals/tags/meal_tags +
+// meal_cooks（作った人）+ 写真 2 枚: 縮小 → R2 → proxy 配信・304）→ チャットに送った 1 通が AI の無いローカルでは
+// 「使えない」知らせになり、その内容をフォームに写して 2 品目を記録 → 写真から記録の詳細（送り・編集で写真 1 枚削除）→
 // 壁のセルからも同じ詳細 → またたべたいトグル →
 // リロードで投稿・トグル・写真が残る → サジェスト（料理名ごとの直近 1 件・タグ AND 絞り込み・
 // リンク 2 種と作り方メモの引き継ぎ）→ ホームの検索（♥ / タグ AND / 料理名の部分一致、URL に残る）→
@@ -27,10 +28,16 @@ test("register → reload → meal record with photos → suggestion → search 
   await page.reload();
   await expect(page.getByRole("heading", { name: "e2e-ownerの食卓" })).toBeVisible();
 
-  // 記録フォームは <dialog>（requirements 14）: ボタンで開き、送れたら閉じる。
+  // 投稿ボタンが開くのは AI と記録するチャット（requirements 14 / 20、ADR-015）で、記録フォームは
+  // チャットの「フォームで書く」から開く。どちらも <dialog>。フォームは送れたら閉じる。
   // サジェストの札と一覧は同じ料理名を出すので、dialog / feed で分ける
+  const chat = page.getByRole("dialog", { name: "AI と記録" });
   const composer = page.getByRole("dialog", { name: "たべたものを記録" });
-  const openComposer = () => page.getByRole("button", { name: "たべたものを記録する" }).click();
+  const openChat = () => page.getByRole("button", { name: "たべたものを記録する" }).click();
+  const openComposer = async () => {
+    await openChat();
+    await chat.getByRole("button", { name: "フォームで書く", exact: true }).click();
+  };
   const feed = page.getByRole("region", { name: "e2e-ownerの食卓" });
   // タイムラインの既定は写真だけ（requirements 15）。料理名・タグ・ボタンは くわしく にある。
   // 読み込み直すたび既定に戻るので、reload / ホームに戻るのあとで押し直す
@@ -139,9 +146,16 @@ test("register → reload → meal record with photos → suggestion → search 
   await feed.locator("summary", { hasText: "作り方メモ" }).click();
   await expect(feed.getByText("みりんを少し多めに")).toBeVisible();
 
-  // 2 品目（タグは別）。サジェストの絞り込みが本当に絞っているかは 2 品ないと見えない
-  await openComposer();
-  await composer.getByLabel("料理名").fill("カレー");
+  // 2 品目（タグは別）はチャットから。ローカルの Worker に AI は無い（AI binding はリモートでしか
+  // 動かない — ADR-015 §8）ので、送った 1 通は「AI が使えない」知らせになり、その内容をフォームに写して
+  // 記録する。サジェストの絞り込みが本当に絞っているかは 2 品ないと見えない
+  await openChat();
+  await chat.getByLabel("メッセージ").fill("カレー");
+  await chat.getByRole("button", { name: "送る", exact: true }).click();
+  await expect(chat.getByText("いま AI が使えません")).toBeVisible();
+  await chat.getByRole("button", { name: "この内容をフォームで書く" }).click();
+  await expect(chat).toBeHidden();
+  await expect(composer.getByLabel("料理名")).toHaveValue("カレー");
   await composer.getByLabel("タグ").fill("にんじん");
   await composer.getByRole("button", { name: "記録する" }).click();
   await expect(composer).toBeHidden();

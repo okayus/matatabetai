@@ -35,5 +35,22 @@
       "binding": "PHOTOS_BUCKET",
       "bucket_name": "matatabetai-photos"
     }
+  ],
+  // AI と記録するチャット（requirements 20、ADR-015）。Workers AI はローカルでも常にリモートで動き、
+  // 資格情報の無いコンテナでは使えない — vite は remoteBindings: false、e2e は wrangler dev --local で
+  // 外し、呼ぶと即座に失敗する（チャットは「AI が使えない」としてフォームへの道を出す）。
+  // deploy には build token の Workers AI: Read が要る（skill cloudflare-api-token-permissions）
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+  // チャットの送信の上限（利用者ごと）。AI の無料枠（1 日 10,000 Neurons）はアカウント全体で
+  // 共有なので、1 人の連打で家族全員がその日使えなくなるのを防ぐ。namespace_id はアカウント内で一意
+  "ratelimits": [
+    {
+      "name": "CHAT_RATE_LIMITER",
+      "namespace_id": "7201",
+      "simple": { "limit": 10, "period": 60 }
+    }
   ]
 }

@@ -30,6 +30,12 @@ test("a member of space A gets 404 for space B (API and UI)", async ({ page, bas
   expect(write.status()).toBe(404);
   expect(await write.json()).toEqual({ error: { type: "not_found" } });
 
+  // AI と記録するチャットも所属の内側（AI を呼ぶ前に 404 — ADR-015）。body は付けない —
+  // 読まずに返す口に body を送ると wrangler dev の proxy が次のリクエストで落ちる（README の「詰まったら」）
+  const chat = await page.request.post(`/api/spaces/${OTHER_SPACE_ID}/chat`, { headers: origin });
+  expect(chat.status()).toBe(404);
+  expect(await chat.json()).toEqual({ error: { type: "not_found" } });
+
   const otherSuggestions = await page.request.get(
     `/api/spaces/${OTHER_SPACE_ID}/meals/suggestions`,
   );

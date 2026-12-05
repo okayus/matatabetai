@@ -718,6 +718,131 @@
       inline-size: min(100% - 2rem, 46rem);
     }
   }
+  /* AI と記録するチャット（requirements 20、ADR-015）。記録フォームと同じシートの作りで、見出しと
+     入力欄を上下に置き、間の会話だけがスクロールする。広い画面では高さを決める — fit-content の
+     ままだと会話が増えるたびにカードが伸び、スクロールする枠ができない */
+  .sheet--chat {
+    overflow: hidden;
+  }
+  .sheet--chat > .chat {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+  }
+  @media (min-width: 40rem) {
+    .sheet--chat {
+      block-size: min(100% - 2rem, 48rem);
+    }
+  }
+  .chat__log {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3);
+  }
+  .chat__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .chat__msg {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-inline-size: 90%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+  /* 送った文は右、AI の返事と知らせは左（誰の言葉かを位置と色の両方で分ける） */
+  .chat__msg--user {
+    align-self: flex-end;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  }
+  .chat__msg--assistant,
+  .chat__msg--fallback {
+    align-self: flex-start;
+  }
+  .chat__msg--fallback {
+    border-style: dashed;
+  }
+  .chat__msg--fallback > .btn {
+    align-self: start;
+  }
+  .chat__msg--thinking {
+    color: var(--color-muted);
+  }
+  .chat__cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .chat-card {
+    display: grid;
+    grid-template-columns: 3.5rem 1fr;
+    align-items: start;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .chat-card__media {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: calc(var(--radius) / 2);
+  }
+  .chat-card__media--blank {
+    display: grid;
+    place-items: center;
+    background: var(--color-border);
+    font-size: 1.5rem;
+  }
+  .chat-card__body {
+    min-inline-size: 0;
+  }
+  .chat-card__name {
+    font-weight: 600;
+  }
+  .chat-card__mata {
+    color: var(--color-accent);
+  }
+  .chat-card__open {
+    align-self: start;
+  }
+  /* 入力欄。文の長さに合わせて伸び（8 行で止まってスクロール）、iPhone の下端の帯の上に乗る */
+  .chat__composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+  .chat__composer textarea {
+    field-sizing: content;
+    max-block-size: 8lh;
+    resize: none;
+  }
+  .chat__composer .photo-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .chat__composer .photo-pending {
+    flex: none;
+  }
+  /* file input は見えない（visually-hidden）ので、焦点と押せない状態はボタンの見た目の label が示す */
+  .chat__photo:has(:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .chat__photo:has(:disabled) {
+    opacity: 0.5;
+    cursor: default;
+  }
   /* 写真の舞台。暗い地の上に 1 枚を丸ごと（contain）置き、送る操作をその上に重ねる。
      高さを決め打つのは、縦横の混ざった写真を送っても舞台が伸び縮みしないため
      （下の料理名とボタンが動くと、読めないし押し損ねる） */
@@ -808,7 +933,7 @@
   .photo-stage__dot[aria-current="true"]::before {
     background: #ffffff;
   }
-  /* 編集で写真を全部外したとき（詳細は写真からしか開かないので、開いた時点では必ず 1 枚以上ある） */
+  /* 写真の無い記録（チャットのカードから開いたとき・編集で写真を全部外したとき） */
   .detail__nophoto {
     padding: var(--space-3);
     border-block-end: 1px solid var(--color-border);

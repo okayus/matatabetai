@@ -23,7 +23,11 @@ export type AppError =
   | { type: "photo_too_large"; maxBytes: number }
   // message には sniff 結果（image/heic 等）が入る。UI はこれで HEIC 向けの案内を出し分けない
   // （形式は問わず同じ文言）が、ログ・デバッグの手がかりに残す
-  | { type: "photo_type_not_allowed"; message?: string };
+  | { type: "photo_type_not_allowed"; message?: string }
+  // AI と記録するチャット（ADR-015 §7）。AI の不調・その日の無料枠の使い切り・ローカルの
+  // AI binding 無しをまとめて 1 つにする（UI の出し分けはどれも「フォームで続ける」）
+  | { type: "ai_unavailable" }
+  | { type: "rate_limited" };
 
 const STATUS: Record<AppError["type"], ContentfulStatusCode> = {
   validation_error: 400,
@@ -43,6 +47,8 @@ const STATUS: Record<AppError["type"], ContentfulStatusCode> = {
   invite_expired: 410,
   photo_too_large: 413,
   photo_type_not_allowed: 415,
+  rate_limited: 429,
+  ai_unavailable: 503,
 };
 
 export function errorStatus(error: AppError): ContentfulStatusCode {

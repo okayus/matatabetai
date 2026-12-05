@@ -77,11 +77,12 @@ const optionalText = (max: number) =>
 // Workers Free の外部 subrequest は 50 / invocation で、1 本の取得は最悪 8
 // （ページ + リダイレクト 3 hop + og:image）。6 本なら予算に収まる
 export const MAX_LINKS_PER_MEAL = 6;
+export const MAX_URL_CHARS = 2048;
 
 // URL 欄の並び。空欄（フォームは常に空の 1 行を残す）は落とし、同じ URL は 1 本に畳む。
 // http(s) 以外を弾くのは UI に <a href> で出すため（javascript: 等を型の段階で落とす）
 const urlList = z
-  .array(z.string().trim().max(2048))
+  .array(z.string().trim().max(MAX_URL_CHARS))
   .max(MAX_LINKS_PER_MEAL)
   .nullish()
   .transform((list) => uniqueUrls(list ?? []))
@@ -146,6 +147,8 @@ const cookUserIdList = z
   .nullish()
   .transform((list) => [...new Set(list ?? [])]);
 
+export const MAX_TAGS_PER_MEAL = 20;
+
 const nullableField = <S extends z.ZodType>(schema: S) =>
   schema.nullish().transform((v) => v ?? null);
 
@@ -160,7 +163,7 @@ export const MealContentInput = z
     shopUrls: urlList,
     recipeMemo: optionalText(5000),
     note: optionalText(1000),
-    tags: z.array(TagName).max(20).default([]),
+    tags: z.array(TagName).max(MAX_TAGS_PER_MEAL).default([]),
     // 作った人は「この回の食事」のもの（誰が作ったかは回ごとに変わる）。またたべたい・写真と
     // 違って内容の一部なので、この入力に入る = 編集で全置き換えの対象（ADR-012 §4）
     cookUserIds: cookUserIdList,
