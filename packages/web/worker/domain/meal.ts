@@ -203,6 +203,15 @@ export const MealListQuery = z.object({
 });
 export type MealListQuery = z.output<typeof MealListQuery>;
 
+// 語彙の取り方（ADR-016 §2）。既定は上位だけ、all=1 は使われているタグの全部。
+// 値の読みは mataTabetai と同じで、"1" 以外は弾く
+export const TagListQuery = z.object({
+  all: z
+    .literal("1")
+    .optional()
+    .transform((v) => v !== undefined),
+});
+
 // `LIKE '%…%' ESCAPE '\'` の右辺。利用者の入力に混ざった % _ \ をワイルドカードにしない
 export function likePattern(needle: string): string {
   return `%${needle.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;

@@ -99,7 +99,8 @@ function MealsSection({
   onFilterChange: (next: MealFilter) => void;
 }) {
   const [meals, setMeals] = useState<Meal[] | null>(null);
-  // 絞り込みの語彙（よく使う順）。記録すると増えるので、送れたら読み直す
+  // タグの語彙（よく使う順の全部）。検索の絞り込みと、記録・編集フォームのタグの候補（ADR-016 §2）が使う。
+  // 記録・編集・削除で変わるので、そのあとに読み直す
   const [tagList, setTagList] = useState<MealTag[]>([]);
   // 「作った人」の札の語彙（requirements 17）。招待で増えるが、開いている間は動かない
   const [cookOptions, setCookOptions] = useState<MealCook[]>([]);
@@ -119,7 +120,7 @@ function MealsSection({
   const [error, setError] = useState<string | null>(null);
 
   const loadTags = useCallback(async () => {
-    const r = await listSpaceTags(space.id);
+    const r = await listSpaceTags(space.id, { all: true });
     if (r.isOk()) setTagList(r.value);
   }, [space.id]);
   useEffect(() => {
@@ -212,9 +213,11 @@ function MealsSection({
             spaceId={space.id}
             meals={meals}
             cookOptions={cookOptions}
+            tagOptions={tagList}
             view={view}
             openRequest={detailRequest}
             onMealsChange={(update) => setMeals((prev) => update(prev ?? []))}
+            onTagsChange={() => void loadTags()}
             onRecordAgain={(meal) => {
               setRecordAgain({ meal });
               setComposing(true);
@@ -238,6 +241,7 @@ function MealsSection({
       <MealFormDialog
         spaceId={space.id}
         cookOptions={cookOptions}
+        tagOptions={tagList}
         open={composing}
         recordAgain={recordAgain}
         handoff={formHandoff}
@@ -357,6 +361,7 @@ type PendingPhoto = { key: string; prepared: PreparedPhoto; previewUrl: string }
 function MealFormDialog({
   spaceId,
   cookOptions,
+  tagOptions,
   open,
   recordAgain,
   handoff,
@@ -365,6 +370,7 @@ function MealFormDialog({
 }: {
   spaceId: string;
   cookOptions: MealCook[];
+  tagOptions: MealTag[];
   open: boolean;
   recordAgain: RecordAgain | null;
   // チャットの「フォームで書く」・AI が使えなかった 1 通から来た書きかけと写真（ADR-015 §1・§7）
@@ -510,6 +516,7 @@ function MealFormDialog({
             idPrefix="newMeal"
             form={form}
             cookOptions={cookOptions}
+            tagOptions={tagOptions}
             onChange={set}
             afterName={
               <>

@@ -172,7 +172,7 @@ describe("applyCarryOver", () => {
       ],
     }));
     expect(form.name).toBe("肉じゃが");
-    expect(form.tags).toBe("じゃがいも 牛肉");
+    expect(form.tags).toBe("じゃがいも 牛肉 ");
     expect(form.recipeUrls).toEqual([
       "https://example.com/recipe",
       "https://example.com/recipe2",
@@ -259,7 +259,7 @@ describe("carryOverFrom", () => {
       name: "肉じゃが",
       eatenOn: "2026-09-27",
       mealType: "lunch",
-      tags: "じゃがいも",
+      tags: "じゃがいも ",
       recipeUrls: [""],
       shopUrls: [""],
       recipeMemo: "みりん多め",
@@ -278,8 +278,9 @@ describe("carryOverFrom", () => {
 });
 
 describe("formatTagInput", () => {
-  it("タグ入力欄に戻せる形にする", () => {
-    expect(formatTagInput([{ id: "t1", name: "じゃがいも" }])).toBe("じゃがいも");
+  it("タグ入力欄に戻せる形にする。どのタグの後ろにも区切りを置く（最後のタグを入力途中にしない — ADR-016 §4）", () => {
+    expect(formatTagInput([{ id: "t1", name: "じゃがいも" }])).toBe("じゃがいも ");
+    expect(formatTagInput([])).toBe("");
     expect(parseTagInput(formatTagInput([{ id: "t1", name: "牛肉" }, { id: "t2", name: "玉ねぎ" }]))).toEqual([
       "牛肉",
       "玉ねぎ",
@@ -312,7 +313,7 @@ describe("mealFormFrom", () => {
       name: "肉じゃが",
       eatenOn: "2026-09-02",
       mealType: "dinner",
-      tags: "じゃがいも 牛肉",
+      tags: "じゃがいも 牛肉 ",
       recipeUrls: ["https://example.com/recipe", "https://example.com/recipe2"],
       shopUrls: ["https://shop.example.com/item"],
       recipeMemo: "みりん多め",

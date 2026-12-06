@@ -20,6 +20,7 @@ import {
   type Meal,
   type MealCook,
   type MealPhoto,
+  type MealTag,
 } from "../api";
 import { formatEatenOn } from "../format";
 import { clampIndex, snapIndex } from "../lib/carousel";
@@ -38,9 +39,11 @@ export function MealList({
   spaceId,
   meals,
   cookOptions,
+  tagOptions,
   view = "list",
   openRequest = null,
   onMealsChange,
+  onTagsChange,
   onRecordAgain,
   onError,
 }: {
@@ -49,11 +52,15 @@ export function MealList({
   // 編集フォームの「作った人」の札（ADR-012 §6）。一覧は名前を meal.cooks から出すので、
   // これが要るのは直すときだけ
   cookOptions: MealCook[];
+  // 編集フォームのタグの候補（ADR-016 §2）
+  tagOptions: MealTag[];
   view?: "list" | "grid" | undefined;
   // 外から詳細を開く依頼（AI と記録するチャットのカード — ADR-015 §1）。押すたびに新しいオブジェクトが来る
   openRequest?: { mealId: string } | null | undefined;
   // 楽観更新の書き戻し。一覧の配列は親が持つ
   onMealsChange: (update: (prev: Meal[]) => Meal[]) => void;
+  // 編集と削除はタグの語彙（どのタグが何回使われているか）を変える。語彙は親が持つので読み直してもらう
+  onTagsChange: () => void;
   // 「また記録する」（requirements 19 / ADR-014）: この記録の料理を別の日の記録として新しく
   // 記録する。記録フォームは親（ホーム）が持つので、引き継ぐ記録を渡して開いてもらう
   onRecordAgain: (meal: Meal) => void;
@@ -90,6 +97,7 @@ export function MealList({
     );
     setEditingId(null);
     setDetailEditing(false);
+    onTagsChange();
   };
   const openDetail = (meal: Meal, index: number) => {
     setEditingId(null);
@@ -131,6 +139,7 @@ export function MealList({
     }
     // 記録ごと消えると詳細は開いたままにできない（下の find が null → dialog が閉じる）
     onMealsChange((prev) => prev.filter((x) => x.id !== m.id));
+    onTagsChange();
   };
 
   // 一覧の配列は親が持つので、開いている記録も毎回そこから引き直す。
@@ -159,6 +168,7 @@ export function MealList({
                   spaceId={spaceId}
                   meal={m}
                   cookOptions={cookOptions}
+                  tagOptions={tagOptions}
                   editing={editingId === m.id}
                   onEdit={() => setEditingId(m.id)}
                   onCancelEdit={() => setEditingId(null)}
@@ -179,6 +189,7 @@ export function MealList({
         spaceId={spaceId}
         meal={detailMeal}
         cookOptions={cookOptions}
+        tagOptions={tagOptions}
         openAt={detail?.index ?? 0}
         editing={detailEditing}
         onEdit={() => setDetailEditing(true)}
@@ -210,6 +221,7 @@ type MealItemProps = {
   spaceId: string;
   meal: Meal;
   cookOptions: MealCook[];
+  tagOptions: MealTag[];
   editing: boolean;
   onEdit: () => void;
   onCancelEdit: () => void;
@@ -239,6 +251,7 @@ function MealItem(props: MealItemProps) {
           spaceId={props.spaceId}
           meal={props.meal}
           cookOptions={props.cookOptions}
+          tagOptions={props.tagOptions}
           idPrefix={`edit-${props.meal.id}-`}
           onCancelEdit={props.onCancelEdit}
           onSaved={props.onSaved}
@@ -309,6 +322,7 @@ type MealEditFormProps = {
   spaceId: string;
   meal: Meal;
   cookOptions: MealCook[];
+  tagOptions: MealTag[];
   // 同じページに 2 つ出ることがある（一覧の行 / 詳細の中）ので、label の htmlFor を分ける
   idPrefix: string;
   onCancelEdit: () => void;
@@ -325,6 +339,7 @@ function MealEditForm({
   spaceId,
   meal,
   cookOptions,
+  tagOptions,
   idPrefix,
   onCancelEdit,
   onSaved,
@@ -392,6 +407,7 @@ function MealEditForm({
         form={form}
         // スペースを抜けた人が作った記録でも、その人の札は選ばれたまま出す（ADR-012 §4）
         cookOptions={mergeCookOptions(cookOptions, meal.cooks)}
+        tagOptions={tagOptions}
         onChange={set}
         photos={
           <div className="field">
@@ -735,6 +751,7 @@ function MealDetailDialog({
   spaceId,
   meal,
   cookOptions,
+  tagOptions,
   openAt,
   editing,
   onEdit,
@@ -750,6 +767,7 @@ function MealDetailDialog({
   spaceId: string;
   meal: Meal | null;
   cookOptions: MealCook[];
+  tagOptions: MealTag[];
   openAt: number;
   editing: boolean;
   onEdit: () => void;
@@ -823,6 +841,7 @@ function MealDetailDialog({
                 spaceId={spaceId}
                 meal={meal}
                 cookOptions={cookOptions}
+                tagOptions={tagOptions}
                 idPrefix={`detail-${meal.id}-`}
                 onCancelEdit={onCancelEdit}
                 onSaved={onSaved}
