@@ -6,6 +6,7 @@ import {
   EatenOn,
   MealListQuery,
   MealStatsQuery,
+  TagListQuery,
   TagName,
   frozenRecipeColumns,
   isHttpUrl,
@@ -70,6 +71,14 @@ describe("uniqueTagNames", () => {
   it("正規形で重複を除き、表示は最初の表記が勝つ", () => {
     const input = ["トマト", "ﾄﾏﾄ", "Tomato", "tomato", "とまと"].map((s) => TagName.parse(s));
     expect(uniqueTagNames(input)).toEqual(["トマト", "Tomato", "とまと"]);
+  });
+});
+
+describe("TagListQuery", () => {
+  it("all は無指定で偽・\"1\" で真、ほかの値は弾く（mataTabetai と同じ読み）", () => {
+    expect(TagListQuery.parse({})).toEqual({ all: false });
+    expect(TagListQuery.parse({ all: "1" })).toEqual({ all: true });
+    expect(TagListQuery.safeParse({ all: "true" }).success).toBe(false);
   });
 });
 

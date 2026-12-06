@@ -156,6 +156,16 @@ test("register → reload → meal record with photos → suggestion → search 
   await chat.getByRole("button", { name: "この内容をフォームで書く" }).click();
   await expect(chat).toBeHidden();
   await expect(composer.getByLabel("料理名")).toHaveValue("カレー");
+  // タグの候補（requirements 21 / ADR-016）: 1 品目のタグが語彙として欄の下に札で並び、押すと欄に入り、
+  // もう一度押すと外れる（GET /tags?all=1 → 札 → 欄の配線）
+  const beefCandidate = composer
+    .getByRole("group", { name: "タグの候補" })
+    .getByRole("button", { name: "牛肉" });
+  await beefCandidate.click();
+  await expect(composer.getByLabel("タグ")).toHaveValue("牛肉 ");
+  await expect(beefCandidate).toHaveAttribute("aria-pressed", "true");
+  await beefCandidate.click();
+  await expect(composer.getByLabel("タグ")).toHaveValue("");
   await composer.getByLabel("タグ").fill("にんじん");
   await composer.getByRole("button", { name: "記録する" }).click();
   await expect(composer).toBeHidden();
@@ -169,17 +179,20 @@ test("register → reload → meal record with photos → suggestion → search 
   await expect(nikujaga).toBeVisible();
   await expect(curry).toBeVisible();
   await composer.locator("summary", { hasText: "タグで絞り込む" }).click();
-  await composer.getByRole("button", { name: "じゃがいも" }).click();
+  // タグの候補にも同じ名前の札があるので、絞り込みの group の中で探す
+  const suggestFilter = composer.getByRole("group", { name: /絞り込むタグ/ });
+  await suggestFilter.getByRole("button", { name: "じゃがいも" }).click();
   await expect(curry).toHaveCount(0);
   await expect(nikujaga).toBeVisible();
   // AND なので、両方を持つ記録は無い → どちらの札も消える
-  await composer.getByRole("button", { name: "にんじん" }).click();
+  await suggestFilter.getByRole("button", { name: "にんじん" }).click();
   await expect(nikujaga).toHaveCount(0);
   await expect(composer.getByText("このタグの記録はまだありません")).toBeVisible();
-  await composer.getByRole("button", { name: "にんじん" }).click();
+  await suggestFilter.getByRole("button", { name: "にんじん" }).click();
   await nikujaga.click();
   await expect(composer.getByLabel("料理名")).toHaveValue("肉じゃが");
-  await expect(composer.getByLabel("タグ")).toHaveValue("じゃがいも 牛肉");
+  // 引き継いだタグは、どれも後ろに区切りが付く（続けて次のタグを打てる — ADR-016 §4）
+  await expect(composer.getByLabel("タグ")).toHaveValue("じゃがいも 牛肉 ");
   await expect(composer.getByRole("textbox", { name: "レシピ URL", exact: true })).toHaveValue("https://example.com/recipe/1");
   await expect(composer.getByRole("textbox", { name: "お店・商品 URL", exact: true })).toHaveValue("https://shop.example.com/item/1");
   await expect(composer.getByLabel("作り方メモ")).toHaveValue("みりんを少し多めに");
@@ -274,7 +287,7 @@ test("register → reload → meal record with photos → suggestion → search 
   await feed.getByRole("button", { name: /編集.*肉じゃが/ }).click();
   const editForm = page.getByRole("form", { name: "記録を編集" });
   await expect(editForm.getByLabel("料理名")).toHaveValue("肉じゃが");
-  await expect(editForm.getByLabel("タグ")).toHaveValue("じゃがいも 牛肉");
+  await expect(editForm.getByLabel("タグ")).toHaveValue("じゃがいも 牛肉 ");
   await expect(editForm.getByLabel("作り方メモ")).toHaveValue("みりんを少し多めに");
   // 作った人は選ばれたまま欄に写り、直さなければ保存で消えない（ADR-012 §4 の足し引き）
   await expect(editForm.getByRole("button", { name: "e2e-owner" })).toHaveAttribute(
@@ -318,7 +331,7 @@ test("register → reload → meal record with photos → suggestion → search 
   await expect(detailAgain).toBeHidden();
   await expect(composer).toBeVisible();
   await expect(composer.getByLabel("料理名")).toHaveValue("肉じゃがリメイク");
-  await expect(composer.getByLabel("タグ")).toHaveValue("じゃがいも 玉ねぎ");
+  await expect(composer.getByLabel("タグ")).toHaveValue("じゃがいも 玉ねぎ ");
   await expect(composer.getByRole("textbox", { name: "レシピ URL", exact: true })).toHaveValue("https://example.com/recipe/1");
   await expect(composer.getByRole("textbox", { name: "お店・商品 URL", exact: true })).toHaveValue("https://shop.example.com/item/1");
   await expect(composer.getByLabel("作り方メモ")).toHaveValue("みりんを少し多めに");

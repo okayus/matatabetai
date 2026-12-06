@@ -370,8 +370,15 @@ export async function aggregateMealTags(
 // サジェストの絞り込み候補。よく使う順に返す（家族が最初に触るタグを前に出す）。
 // 親 meal を消した後も tags 行は残るので、meal_tags と inner join して使われているものだけ出す
 export const TAG_LIST_LIMIT = 50;
+// タグ入力の候補は語彙の全部から探す（ADR-016 §2）。応答の大きさの歯止めで、
+// 届いたら使われていない方から落ちる
+export const TAG_VOCABULARY_LIMIT = 1000;
 
-export async function listSpaceTags(db: Db, spaceId: string): Promise<MealTagSummary[]> {
+export async function listSpaceTags(
+  db: Db,
+  spaceId: string,
+  limit: number = TAG_LIST_LIMIT,
+): Promise<MealTagSummary[]> {
   return db
     .select({ id: tags.id, name: tags.name })
     .from(tags)
@@ -379,5 +386,5 @@ export async function listSpaceTags(db: Db, spaceId: string): Promise<MealTagSum
     .where(eq(tags.spaceId, spaceId))
     .groupBy(tags.id)
     .orderBy(sql`count(${mealTags.mealId}) desc`, asc(tags.nameNormalized))
-    .limit(TAG_LIST_LIMIT);
+    .limit(limit);
 }

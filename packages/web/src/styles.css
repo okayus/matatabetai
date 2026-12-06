@@ -574,6 +574,10 @@
   .field > .chips {
     margin-block-start: 0;
   }
+  /* 入力欄のすぐ下の札（タグの候補）。欄の枠と札の枠が詰まって見えるので、札の行間と同じだけ空ける */
+  .field > input + .chips {
+    margin-block-start: var(--space-1);
+  }
   /* 札はボタンにもリンク（タグクラウド → ホーム）にもなる。リンクの下線と色は札の見た目に譲る。
      gap は .btn と同じ理由（♥ と文字、名前と回数の間） */
   .chip {

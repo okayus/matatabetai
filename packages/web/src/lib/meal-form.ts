@@ -87,8 +87,10 @@ export function parseTagInput(input: string): string[] {
   return input.split(/[、,\s]+/u).filter(Boolean);
 }
 
+// どのタグの後ろにも区切りを置く。末尾に区切りの無い語は入力途中と読まれるので（ADR-016 §4）、
+// 引き継いだ最後のタグを書きかけにせず、続けて次のタグを打てる形にする
 export function formatTagInput(tags: readonly MealTag[]): string {
-  return tags.map((t) => t.name).join(" ");
+  return tags.map((t) => `${t.name} `).join("");
 }
 
 // 引き継ぐ中身 = 料理の属性（料理名 / リンク 2 種・作り方メモ / タグ）。サジェストの札

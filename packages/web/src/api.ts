@@ -272,7 +272,9 @@ export const listMealSuggestions = (spaceId: string, tagNames: readonly string[]
   const query = new URLSearchParams(tagNames.map((name) => ["tags", name])).toString();
   return api<MealSuggestion[]>(`/api/spaces/${spaceId}/meals/suggestions${query ? `?${query}` : ""}`);
 };
-export const listSpaceTags = (spaceId: string) => api<MealTag[]>(`/api/spaces/${spaceId}/tags`);
+// よく使う順。既定は絞り込みの札に出す上位だけで、all はタグ入力の候補が使う語彙の全部（ADR-016 §2）
+export const listSpaceTags = (spaceId: string, opts: { all?: boolean } = {}) =>
+  api<MealTag[]>(`/api/spaces/${spaceId}/tags${opts.all ? "?all=1" : ""}`);
 
 // --- meal photos --------------------------------------------------------------------------
 // 写真は private R2 を Worker 経由で配る。<img src> は同一オリジンなので cookie が自動で付く

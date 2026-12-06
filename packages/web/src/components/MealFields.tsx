@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import type { MealCook } from "../api";
+import { useMemo, useRef, type ReactNode } from "react";
+import type { MealCook, MealTag } from "../api";
 import { toggleCook } from "../lib/meal-cooks";
 import {
   MAX_LINKS_PER_MEAL,
@@ -12,6 +12,7 @@ import {
   urlRows,
   type MealFormState,
 } from "../lib/meal-form";
+import { tagCandidates, toggleTagInput } from "../lib/tag-input";
 
 // 記録する / 編集する で同じ欄を出す（ADR-008 §7）。写真は作成と編集で扱いが違う
 // （作成は送信まで手元に貯める / 編集は既にある投稿にその場で足し引き）ので、
@@ -22,6 +23,7 @@ export function MealFields({
   idPrefix,
   form,
   cookOptions,
+  tagOptions,
   onChange,
   afterName,
   photos,
@@ -30,6 +32,8 @@ export function MealFields({
   form: MealFormState;
   // 作った人の札に出す人（スペースのメンバー + 編集ならその記録で作った人 — ADR-012 §4）
   cookOptions: MealCook[];
+  // タグの候補に出す語彙。スペースで使われているタグの、よく使う順（ADR-016 §2）
+  tagOptions: MealTag[];
   onChange: <K extends keyof MealFormState>(key: K, value: MealFormState[K]) => void;
   afterName?: ReactNode;
   photos?: ReactNode;
@@ -87,19 +91,12 @@ export function MealFields({
         selected={form.cookUserIds}
         onChange={(next) => onChange("cookUserIds", next)}
       />
-      <div className="field">
-        <label htmlFor={id("Tags")}>タグ</label>
-        <span id={id("TagsHint")} className="hint">
-          食材などをスペースや読点で区切って（例: じゃがいも 玉ねぎ）
-        </span>
-        <input
-          id={id("Tags")}
-          name="tags"
-          aria-describedby={id("TagsHint")}
-          value={form.tags}
-          onChange={(e) => onChange("tags", e.currentTarget.value)}
-        />
-      </div>
+      <TagField
+        id={id("Tags")}
+        value={form.tags}
+        options={tagOptions}
+        onChange={(next) => onChange("tags", next)}
+      />
       {photos}
       {/* 3 つは排他ではない（ADR-007 §1）。関連する入力のまとまりなので fieldset + legend */}
       <fieldset className="fieldgroup" aria-describedby={id("LinksHint")}>
@@ -152,6 +149,78 @@ export function MealFields({
         />
       </div>
     </>
+  );
+}
+
+// タグ欄と候補の札（requirements 21、ADR-016）。欄の文字列が唯一の出所で、札はそれを書き換える。
+// 札はボタン（aria-pressed）— 作った人・タグ絞り込みと同じ流儀で、欄に入っているタグが押された状態になる
+function TagField({
+  id,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  options: MealTag[];
+  onChange: (next: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  // IME の変換中か。描画には使わない
+  const composing = useRef(false);
+  const candidates = useMemo(() => tagCandidates(options, value), [options, value]);
+
+  const pick = (name: string) => {
+    const el = input.current;
+    // 変換中に値を書き換えると、未確定の文字が後から重ねて入ることがある。焦点を外して確定させ、
+    // 確定後の値（DOM が持つ）に当ててから焦点を戻す（ADR-016 §5）
+    const commit = el !== null && composing.current;
+    if (commit) el.blur();
+    onChange(toggleTagInput(el?.value ?? value, name));
+    if (commit) el.focus();
+  };
+
+  return (
+    <div className="field">
+      <label htmlFor={id}>タグ</label>
+      <span id={`${id}Hint`} className="hint">
+        食材などをスペースや読点で区切って（例: じゃがいも 玉ねぎ）
+      </span>
+      <input
+        ref={input}
+        id={id}
+        name="tags"
+        aria-describedby={`${id}Hint`}
+        value={value}
+        onChange={(e) => onChange(e.currentTarget.value)}
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={() => {
+          composing.current = false;
+        }}
+      />
+      {candidates.length > 0 && (
+        <fieldset className="chips">
+          <legend className="visually-hidden">
+            タグの候補（よく使う順。押すと欄に入り、もう一度押すと外れます）
+          </legend>
+          {candidates.map((c) => (
+            <button
+              key={c.name}
+              type="button"
+              className="chip"
+              aria-pressed={c.selected}
+              // 押しても焦点を欄から動かさない（打っている途中なら、キーボードを出したまま続けられる）
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(c.name)}
+            >
+              {c.name}
+            </button>
+          ))}
+        </fieldset>
+      )}
+    </div>
   );
 }
 
