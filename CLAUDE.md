@@ -20,11 +20,13 @@
 - 本番 URL と WebAuthn の RP_ID は `matatabetai.shiraoka.workers.dev`。passkey を登録した後にホストを変えると既存の credential がすべて無効になるので、`wrangler.jsonc` の `name` / `vars.RP_ID` / `vars.ORIGIN` は変えない。custom domain へ移るなどで変えるなら、先に credential の移し方を ADR で決める。
 - 写真は private R2 に置き、Worker が中継して配る。public bucket・`r2.dev`・公開オリジン前提の画像変換は使わず、縮小はクライアントで行う（ADR-004）。
 - Cron Triggers は kokemusu への日次投稿（ADR-013）の 1 本だけにし、ほかの定期実行は持たない（Workers Free の Cron はアカウントで 5 本）。
+- AI と記録するチャットは Workers AI を 1 通につき 1 回だけ呼び、AI の道具の呼び出しはサーバーが検証してから既存の経路（createMeal / updateMeal）で書く。AI には消させず、直させるのはそのチャットで記録した分だけ。会話はクライアントだけが持ち、ログにも AI Gateway にも文・写真・料理名を残さない。Workers AI の無料枠（1 日 10,000 Neurons）はアカウントで共有（ADR-015）。
 - デプロイは Workers Builds（キーレス）で、`main` への merge が build・本番 D1 への migration の適用・deploy まで進む。GitHub に Cloudflare の資格情報は置かない。非本番ブランチのビルドは OFF にしてある（preview も本番 D1 を掴むため）。Workers Builds は CI を待たないので、`main` が green であることは ruleset（PR 必須・required check `ci`・force push 禁止・bypass なし）が守る。D1 は本番の `matatabetai` 1 つで、staging を足すなら `matatabetai-staging` にする。
 
 ## コマンドと罠
 
 - 開発はコンテナ内で行う（起動は `./up.sh`）。ルートから `pnpm dev -- --host 0.0.0.0`（ホストからは http://localhost:5573/）、`pnpm check`、`pnpm test`、`pnpm build`。CI は `bash .claude/hooks/check-status.sh` と `pnpm run ci` を走らせる。format と lint は入れていない。ローカルの変数は `packages/web/.dev.vars`（`.dev.vars.example` をコピーする）。
+- Workers AI の binding（`ai`）はローカルでもリモートでしか動かず、資格情報の無いコンテナでは remote proxy が立たない。`vite.config.ts` は `remoteBindings: false`、`e2e:server` は `wrangler dev --local` で外してあり、ローカルのチャットは送ると必ず「AI が使えない」（503）になる。本物の AI の応答は本番で確かめる（ADR-015 §8）。
 - `worker-configuration.d.ts` は gitignore した生成物で、`pnpm check`（または `pnpm types`）が `wrangler.jsonc` から作る。clone の直後や `wrangler.jsonc` を変えた後に型が合わなければ流し直す。
 - ホストで開いたセッションでは、編集と git はホストで行い、pnpm・npx・wrangler などは `docker compose exec -T dev <コマンド>` でコンテナに投げる。ホストで直に叩くと `require-container` hook が止める（依存のコードが隔離の外で動き、コンテナの `node_modules` も壊れる）。作業ツリーはコンテナと共有しているので、ブランチの切り替えはコンテナ側にも効く。
 - `pnpm e2e` は Playwright の 4 spec で、ローカル D1 の dev データを全部消す（持ち主が dev で登録した passkey も消える）。消えて困るなら、先に `packages/web/.wrangler/state` を退避する。CI では回さない（`packages/web/e2e/README.md`）。

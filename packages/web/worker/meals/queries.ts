@@ -125,6 +125,26 @@ export async function getMeal(
   return (await withRelations(db, rows))[0] ?? null;
 }
 
+// AI と記録するチャットが「このチャットで記録したもの」を引く（ADR-015 §4）。並びは渡された順
+// （AI に見せる記号 A, B, … の順）のまま、他スペースの id と消えた記録は落とす
+export async function mealsByIds(
+  db: Db,
+  spaceId: string,
+  mealIds: readonly string[],
+): Promise<MealSummary[]> {
+  if (mealIds.length === 0) return [];
+  const rows = await db
+    .select(MEAL_COLUMNS)
+    .from(meals)
+    .innerJoin(users, eq(meals.createdBy, users.id))
+    .where(and(inArray(meals.id, [...mealIds]), eq(meals.spaceId, spaceId)));
+  const found = new Map((await withRelations(db, rows)).map((meal) => [meal.id, meal]));
+  return mealIds.flatMap((id) => {
+    const meal = found.get(id);
+    return meal === undefined ? [] : [meal];
+  });
+}
+
 async function loadMealTags(db: Db, mealIds: string[]): Promise<Map<string, MealTagSummary[]>> {
   const map = new Map<string, MealTagSummary[]>();
   if (mealIds.length === 0) return map;

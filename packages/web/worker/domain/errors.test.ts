@@ -14,6 +14,8 @@ describe("errorStatus", () => {
     [{ type: "already_member" }, 409],
     [{ type: "invite_consumed" }, 410],
     [{ type: "invite_expired" }, 410],
+    [{ type: "rate_limited" }, 429],
+    [{ type: "ai_unavailable" }, 503],
   ])("%o → %i", (error, status) => {
     expect(errorStatus(error)).toBe(status);
   });

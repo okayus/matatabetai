@@ -37,6 +37,7 @@
 - [x] 誰が作った料理かを記録（[requirements](requirements.md) 17: スペースの参加者から複数選択）— [ADR-012](adr/012-meal-cooks.md)。2026-09-07 追加
 - [x] 記録から同じ料理を別の日に記録する「また記録する」（[requirements](requirements.md) 19）— [ADR-014](adr/014-record-again.md)。2026-09-27 追加
 - [x] 写真の壁のセルを 1 秒ごとに切り替える（[requirements](requirements.md) 13 改訂: 複数枚は巡らせ、動きを減らす設定では 1 枚目のまま）— 2026-09-27 追加
+- [x] AI と記録するチャット（[requirements](requirements.md) 20: 料理名だけ・写真だけ・レシピだけで AI が推測してすぐ記録、会話で直せる。投稿ボタンの行き先も変わる）— [ADR-015](adr/015-ai-chat-record.md)。2026-12-05 追加、okayus-skills の新 skill 候補（Workers AI の function calling を検証してから書く形と、資格情報の無いローカル・e2e で AI binding を外す方法）
 
 ## Phase 5 — 外へつなぐ
 

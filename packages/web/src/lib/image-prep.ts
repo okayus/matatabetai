@@ -14,7 +14,7 @@ function fit(w: number, h: number, max: number): [number, number] {
   return [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
 }
 
-async function encode(bitmap: ImageBitmap, maxPx: number): Promise<PreparedImage> {
+function draw(bitmap: ImageBitmap, maxPx: number): HTMLCanvasElement {
   const [w, h] = fit(bitmap.width, bitmap.height, maxPx);
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -22,16 +22,21 @@ async function encode(bitmap: ImageBitmap, maxPx: number): Promise<PreparedImage
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("2d context unavailable");
   ctx.drawImage(bitmap, 0, 0, w, h);
+  return canvas;
+}
+
+async function encode(bitmap: ImageBitmap, maxPx: number): Promise<PreparedImage> {
+  const canvas = draw(bitmap, maxPx);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY),
   );
   if (!blob) throw new Error("canvas.toBlob returned null");
-  return { blob, width: w, height: h };
+  return { blob, width: canvas.width, height: canvas.height };
 }
 
 // デコードできないファイル（Chrome / Android の HEIC、壊れたデータ）は null。
 // その場合なにもアップロードせず、呼び出し側が案内を出す
-export async function preparePhoto(file: File): Promise<PreparedPhoto | null> {
+async function withBitmap<T>(file: File, use: (bitmap: ImageBitmap) => Promise<T>): Promise<T | null> {
   let bitmap: ImageBitmap;
   try {
     // from-image が EXIF の orientation を適用する（縦写真が横倒しにならない）
@@ -40,10 +45,30 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto | null> {
     return null;
   }
   try {
-    const full = await encode(bitmap, FULL_MAX_PX);
-    const thumb = await encode(bitmap, THUMB_MAX_PX);
-    return { full, thumb };
+    return await use(bitmap);
   } finally {
     bitmap.close();
   }
+}
+
+export function preparePhoto(file: File): Promise<PreparedPhoto | null> {
+  return withBitmap(file, async (bitmap) => ({
+    full: await encode(bitmap, FULL_MAX_PX),
+    thumb: await encode(bitmap, THUMB_MAX_PX),
+  }));
+}
+
+// AI と記録するチャットの写真（ADR-015 §5）。保存する 2 枚に加えて、AI に見せる小さなコピーを
+// data URL で持つ。Neurons も送る量も画像の大きさで増えるので、料理が分かる最小限の 512px にする
+const AI_MAX_PX = 512;
+const AI_JPEG_QUALITY = 0.7;
+
+export type PreparedChatPhoto = PreparedPhoto & { aiDataUrl: string };
+
+export function prepareChatPhoto(file: File): Promise<PreparedChatPhoto | null> {
+  return withBitmap(file, async (bitmap) => ({
+    full: await encode(bitmap, FULL_MAX_PX),
+    thumb: await encode(bitmap, THUMB_MAX_PX),
+    aiDataUrl: draw(bitmap, AI_MAX_PX).toDataURL("image/jpeg", AI_JPEG_QUALITY),
+  }));
 }

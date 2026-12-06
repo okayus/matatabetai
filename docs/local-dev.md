@@ -68,4 +68,5 @@ pnpm e2e:server   # サーバーだけ立てておくと 2 回目以降が速い
 - **ホストで `pnpm` を叩いて hook に止められた** → `docker compose exec dev pnpm …` に書き換える（`.claude/hooks/require-container.py`）
 - **ホストで `pnpm exec …` が `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`** → pnpm 11 の自動 install がコンテナの `node_modules` を消そうとして、stdin がパイプ（TTY なし）なので確認できず中断した。**中断が正しい** — `y` と答えたり `CI=true` / `confirmModulesPurge=false` を付けたりするとコンテナの `node_modules` が消える。`./node_modules/.bin/<bin>` を直接叩く（2026-08-30、`wrangler secret put` で実測）
 - **`claude` の `/model` に Fable 系が出ない** → `DISABLE_TELEMETRY` を compose env に足していないか確認（Statsig を塞ぐと flag-gated model が隠れる）
+- **チャット（AI と記録）が送るたびに「いま AI が使えません」** → ローカルでは想定どおり。Workers AI の binding はリモートでしか動かず、コンテナには資格情報が無いので、`pnpm dev`（`remoteBindings: false`）でも e2e（`wrangler dev --local`）でも `AI.run` が投げて 503 になる。「この内容をフォームで書く」でフォームへ写す経路はローカルで試せる。本物の AI の応答は本番で確かめる（ADR-015 §8）
 - **Context7 が応答しない** → `mcp.context7.com` は AWS ELB で IP が変わる。firewall は起動時に解決するので `docker compose restart`

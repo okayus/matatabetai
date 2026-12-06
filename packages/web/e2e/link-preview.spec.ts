@@ -25,11 +25,15 @@ test("OGP が取れた URL はカードになり、取れない URL はプレー
   // ホームの h1 と region 名はスペース名（ADR-009 §5）
   await expect(page.getByRole("heading", { name: "e2e-ogpの食卓" })).toBeVisible();
 
-  // 記録フォームは dialog（requirements 14）、タイムラインの既定は写真だけ（requirements 15）。
-  // リンクのカードは くわしく にあるので、読み込み直すたびに押し直す
+  // 記録フォームは投稿ボタンが開くチャットの「フォームで書く」から開く dialog（requirements 14 / 20）、
+  // タイムラインの既定は写真だけ（requirements 15）。リンクのカードは くわしく にあるので、読み込み直すたびに押し直す
   const feed = page.getByRole("region", { name: "e2e-ogpの食卓" });
+  const chat = page.getByRole("dialog", { name: "AI と記録" });
   const composer = page.getByRole("dialog", { name: "たべたものを記録" });
-  const openComposer = () => page.getByRole("button", { name: "たべたものを記録する" }).click();
+  const openComposer = async () => {
+    await page.getByRole("button", { name: "たべたものを記録する" }).click();
+    await chat.getByRole("button", { name: "フォームで書く", exact: true }).click();
+  };
   const showDetails = () => feed.getByRole("button", { name: "くわしく" }).click();
   await openComposer();
   await composer.getByLabel("料理名").fill("プレビューの肉じゃが");

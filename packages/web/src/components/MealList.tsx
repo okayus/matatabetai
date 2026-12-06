@@ -39,6 +39,7 @@ export function MealList({
   meals,
   cookOptions,
   view = "list",
+  openRequest = null,
   onMealsChange,
   onRecordAgain,
   onError,
@@ -49,6 +50,8 @@ export function MealList({
   // これが要るのは直すときだけ
   cookOptions: MealCook[];
   view?: "list" | "grid" | undefined;
+  // 外から詳細を開く依頼（AI と記録するチャットのカード — ADR-015 §1）。押すたびに新しいオブジェクトが来る
+  openRequest?: { mealId: string } | null | undefined;
   // 楽観更新の書き戻し。一覧の配列は親が持つ
   onMealsChange: (update: (prev: Meal[]) => Meal[]) => void;
   // 「また記録する」（requirements 19 / ADR-014）: この記録の料理を別の日の記録として新しく
@@ -63,6 +66,17 @@ export function MealList({
   // フォームに差し替える。詳細を開くときに行の編集を畳むので、フォームが 2 つ出ることはない
   const [editingId, setEditingId] = useState<string | null>(null);
   const [detailEditing, setDetailEditing] = useState(false);
+  // 外からの依頼は描画中に props の変化を見て合わせる（記録フォームの「また記録する」と同じ形）。
+  // 開くのは 1 枚目から — チャットのカードには写真の並びが無い
+  const [seenOpenRequest, setSeenOpenRequest] = useState(openRequest);
+  if (openRequest !== seenOpenRequest) {
+    setSeenOpenRequest(openRequest);
+    if (openRequest) {
+      setEditingId(null);
+      setDetailEditing(false);
+      setDetail({ mealId: openRequest.mealId, index: 0 });
+    }
+  }
 
   // 写真は保存を待たずその場で足し引きする（meal は既にある — ADR-008 §4）
   const setPhotos = (mealId: string, update: (photos: MealPhoto[]) => MealPhoto[]) =>

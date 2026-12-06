@@ -196,15 +196,18 @@ export async function linkImageKeysOfMeal(
 // --- 取得（ここから下が外向きの IO） --------------------------------------------------------
 
 // 投稿のレスポンス後に走る本体。1 本が転んでも他は独立に完了する。
-// 本数は MAX_LINKS_PER_MEAL（6）で抑えてあるので、並列でも subrequest 予算に収まる（ADR-010 §2）
+// 本数は MAX_LINKS_PER_MEAL（6）で抑えてあるので、並列でも subrequest 予算に収まる（ADR-010 §2）。
+// prefetched はチャットが AI に見せるために取ったページ（取れなかった null も含む）で、同じ URL を
+// 取り直さない — 1 通で取りに行くのは見出し 1 回と画像だけにする（ADR-015 §4）
 export async function runLinkPreviewJobs(
   d1: D1Database,
   bucket: R2Bucket,
   spaceId: SpaceId,
   mealId: string,
   targets: readonly LinkPreviewTarget[],
+  prefetched?: ReadonlyMap<string, LinkPreviewSnapshot | null>,
 ): Promise<void> {
-  await Promise.all(targets.map((target) => runOne(d1, bucket, spaceId, mealId, target)));
+  await Promise.all(targets.map((target) => runOne(d1, bucket, spaceId, mealId, target, prefetched)));
 }
 
 async function runOne(
@@ -213,8 +216,11 @@ async function runOne(
   spaceId: SpaceId,
   mealId: string,
   target: LinkPreviewTarget,
+  prefetched: ReadonlyMap<string, LinkPreviewSnapshot | null> | undefined,
 ): Promise<void> {
-  const snapshot = await fetchSnapshot(target.url);
+  const snapshot = prefetched?.has(target.url)
+    ? (prefetched.get(target.url) ?? null)
+    : await fetchSnapshot(target.url);
   // R2 を先に置く（skill cloudflare-r2-private-image-upload）。行が先だと壊れた <img> が残るが、
   // object だけが残る形は下の compensating delete で消せる
   let imageKey: string | null = null;
@@ -244,7 +250,7 @@ async function runOne(
   if (written.meta.changes === 0 && imageKey !== null) await bucket.delete(imageKey);
 }
 
-async function fetchSnapshot(url: string): Promise<LinkPreviewSnapshot | null> {
+export async function fetchSnapshot(url: string): Promise<LinkPreviewSnapshot | null> {
   try {
     const fetched = await fetchWithGuards(url, "text/html,application/xhtml+xml");
     if (fetched === null) return null;

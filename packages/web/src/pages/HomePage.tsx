@@ -25,11 +25,13 @@ import {
   type SpaceSummary,
 } from "../api";
 import { Link } from "../components/Link";
+import { MealChat, type FormHandoff } from "../components/MealChat";
 import { MealFields } from "../components/MealFields";
 import { MealList } from "../components/MealList";
 import { TagFilter } from "../components/TagFilter";
 import { formatEatenOn, formatShortDate, todayLocalDate } from "../format";
 import { preparePhoto, type PreparedPhoto } from "../lib/image-prep";
+import { applyChatDraft, upsertMeals } from "../lib/meal-chat";
 import { cookOptionsFor } from "../lib/meal-cooks";
 import {
   EMPTY_MEAL_FILTER,
@@ -104,8 +106,14 @@ function MealsSection({
   // タイムラインの見せ方（requirements 13）。既定は写真だけの壁（requirements 15）で、
   // 料理名・タグ・メモまで読みたければ くわしく に切り替える
   const [view, setView] = useState<"list" | "grid">("grid");
-  // 記録フォームは <dialog>（requirements 14）。押して開くまでページに出ない
+  // 投稿ボタンが開くのは AI と記録するチャット（requirements 14 / 20、ADR-015 §1）。
+  // 記録フォームはチャットの「フォームで書く」と「また記録する」から開く。どちらも <dialog> で、
+  // 押して開くまでページに出ない
+  const [chatting, setChatting] = useState(false);
   const [composing, setComposing] = useState(false);
+  // チャットからフォームへ渡す書きかけ・チャットのカードから開く詳細（どちらも押すたびに新しいオブジェクト）
+  const [formHandoff, setFormHandoff] = useState<FormHandoff | null>(null);
+  const [detailRequest, setDetailRequest] = useState<{ mealId: string } | null>(null);
   // 記録の「また記録する」から開いたとき、その記録の料理をフォームに引き継ぐ
   const [recordAgain, setRecordAgain] = useState<RecordAgain | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,6 +158,12 @@ function MealsSection({
     // 既定に戻せば URL の変化が一覧を読み直し、新しい記録は先頭にいる（ADR-009 §6）
     if (!isEmptyMealFilter(filter)) onFilterChange(EMPTY_MEAL_FILTER);
   };
+  // チャットで記録した・直した記録。絞り込みを解く理由は onCreated と同じ
+  const onChatWritten = (written: Meal[]) => {
+    setMeals((prev) => upsertMeals(prev ?? [], written));
+    void loadTags();
+    if (!isEmptyMealFilter(filter)) onFilterChange(EMPTY_MEAL_FILTER);
+  };
 
   return (
     <>
@@ -165,7 +179,7 @@ function MealsSection({
           type="button"
           className="btn btn--primary fab"
           aria-label="たべたものを記録する"
-          onClick={() => setComposing(true)}
+          onClick={() => setChatting(true)}
         >
           <svg className="fab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path
@@ -199,6 +213,7 @@ function MealsSection({
             meals={meals}
             cookOptions={cookOptions}
             view={view}
+            openRequest={detailRequest}
             onMealsChange={(update) => setMeals((prev) => update(prev ?? []))}
             onRecordAgain={(meal) => {
               setRecordAgain({ meal });
@@ -208,11 +223,24 @@ function MealsSection({
           />
         )}
       </section>
+      <MealChat
+        spaceId={space.id}
+        open={chatting}
+        homeMeals={meals}
+        onClose={() => setChatting(false)}
+        onWritten={onChatWritten}
+        onWriteForm={(handoff) => {
+          setFormHandoff(handoff);
+          setComposing(true);
+        }}
+        onOpenMeal={(mealId) => setDetailRequest({ mealId })}
+      />
       <MealFormDialog
         spaceId={space.id}
         cookOptions={cookOptions}
         open={composing}
         recordAgain={recordAgain}
+        handoff={formHandoff}
         onClose={() => setComposing(false)}
         onCreated={onCreated}
       />
@@ -319,7 +347,7 @@ function MealSearch({
 // 選択済みでまだ送っていない写真。preview はサムネ blob の object URL（外したら revoke）
 type PendingPhoto = { key: string; prepared: PreparedPhoto; previewUrl: string };
 
-// 記録フォーム（requirements 14）。ページ上部に常駐せず、「たべたものを記録する」で <dialog> として
+// 記録フォーム（requirements 14）。ページ上部に常駐せず、チャットの「フォームで書く」（ADR-015 §1）で <dialog> として
 // 開く（showModal — Esc・Android の戻る・広い画面では背景のタップで閉じる。拡大表示と同じ流儀）。
 // 閉じても入力は捨てない: フォームは閉じた dialog の中にそのまま残るので、途中で閉じても
 // やり直しにならない（送れたときだけ空にする）。
@@ -331,6 +359,7 @@ function MealFormDialog({
   cookOptions,
   open,
   recordAgain,
+  handoff,
   onClose,
   onCreated,
 }: {
@@ -338,6 +367,8 @@ function MealFormDialog({
   cookOptions: MealCook[];
   open: boolean;
   recordAgain: RecordAgain | null;
+  // チャットの「フォームで書く」・AI が使えなかった 1 通から来た書きかけと写真（ADR-015 §1・§7）
+  handoff: FormHandoff | null;
   onClose: () => void;
   onCreated: (m: Meal) => void;
 }) {
@@ -370,6 +401,16 @@ function MealFormDialog({
       setCarriedOver(
         `「${recordAgain.meal.name}」（${formatEatenOn(recordAgain.meal.eatenOn)} の記録）の内容を引き継ぎました。日付とひとことメモは今回の分をどうぞ。`,
       );
+    }
+  }
+  // チャットから来た書きかけも同じ形で受ける。写真は選択中の写真の後ろに足す（object URL ごと引き取る）
+  const [seenHandoff, setSeenHandoff] = useState<FormHandoff | null>(null);
+  if (handoff !== seenHandoff) {
+    setSeenHandoff(handoff);
+    if (handoff) {
+      setForm(applyChatDraft(form, handoff.draft));
+      setPending([...pending, ...handoff.photos]);
+      setCarriedOver("チャットに書いた内容を写しました。足りないところを書いて記録してください。");
     }
   }
 

@@ -38,13 +38,14 @@ export async function createMeal(
   input: MealContentInput,
   now: string,
 ): Promise<{
-  id: string;
+  id: MealId;
   tags: MealTagSummary[];
   cooks: MealCookSummary[];
   links: MealLink[];
   previewTargets: LinkPreviewTarget[];
 }> {
-  const id = crypto.randomUUID();
+  // randomUUID は常に UUID v4 なので MealId の検証を通す必要がない
+  const id = crypto.randomUUID() as MealId;
   const tagNames = uniqueTagNames(input.tags);
   const links = addedLinkStatements(d1, id, plannedLinks(input), now);
   // recipe_source_type / url は凍結列。3 項目とは別に、旧 CHECK を満たす値を導出して書く
