@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { challengeCookieName, cookieBase, isHttps, sessionCookieName } from "./cookies";
 
 describe("cookie attributes derive from ORIGIN", () => {

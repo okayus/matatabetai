@@ -45,7 +45,7 @@ const homeWith = (filter: Partial<MealFilter>) =>
 // 期間の集計（requirements 7）。プリセットが期間を組み、← → で 1 つずつ遡れる。
 // 料理名のランキングと食材タグのクラウドは同じ期間を見る（API は別、操作は 1 つ）
 function StatsSection({ spaceId }: { spaceId: string }) {
-  const today = useMemo(todayLocalDate, []);
+  const today = useMemo(() => todayLocalDate(), []);
   // 既定は今月。開いた瞬間にいまの食卓が出るほうが「ふりかえり」の入口として近い（ぜんぶは 1 タップ隣）
   const [period, setPeriod] = useState<StatsPeriod>({ unit: "month", offset: 0 });
   const [names, setNames] = useState<MealNameStat[] | null>(null);

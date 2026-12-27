@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { nextCycleIndex, photoGridItems } from "./photo-grid";
 
 // 一覧の並び（eaten_on DESC, created_at DESC）で来る前提の、写真つき投稿の最小形

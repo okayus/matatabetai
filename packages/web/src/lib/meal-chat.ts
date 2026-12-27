@@ -36,7 +36,10 @@ export function turnsToSend(lines: readonly ChatLine[], text: string): ChatTurn[
 
 // このチャットで記録した記録（AI が直してよいのはこれだけ — ADR-015 §4）。記録した順に並べ、
 // 上限を超えたら古いものから外す
-export function rememberRecords(current: readonly string[], written: readonly { id: string }[]): string[] {
+export function rememberRecords(
+  current: readonly string[],
+  written: readonly { id: string }[],
+): string[] {
   const ids = [...current];
   for (const { id } of written) if (!ids.includes(id)) ids.push(id);
   return ids.slice(-MAX_RECORDS_TO_SEND);
@@ -66,7 +69,10 @@ export function draftFromMessage(text: string): ChatDraft {
 }
 
 export function fallbackReason(failure: ApiFailure): FallbackReason {
-  if (failure.kind === "http" && (failure.type === "ai_unavailable" || failure.type === "rate_limited")) {
+  if (
+    failure.kind === "http" &&
+    (failure.type === "ai_unavailable" || failure.type === "rate_limited")
+  ) {
     return failure.type;
   }
   return "failed";

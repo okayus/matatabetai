@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { contentSecurityPolicy, securityHeaderOptions } from "./csp";
 
 describe("CSP by scheme", () => {

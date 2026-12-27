@@ -1,3 +1,5 @@
+// tsconfig の include に無いので、Node の型はここで読む
+/// <reference types="node" />
 import { defineConfig } from "@playwright/test";
 
 // e2e は「ビルド成果物を wrangler dev で配信したもの」に対して流す。vite dev ではない。

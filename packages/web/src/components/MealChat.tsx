@@ -1,5 +1,19 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { describeFailure, mealPhotoUrl, sendChat, uploadMealPhoto, type Meal, type MealPhoto } from "../api";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import {
+  describeFailure,
+  mealPhotoUrl,
+  sendChat,
+  uploadMealPhoto,
+  type Meal,
+  type MealPhoto,
+} from "../api";
 import { formatShortDate, todayLocalDate } from "../format";
 import { prepareChatPhoto, type PreparedChatPhoto } from "../lib/image-prep";
 import {
@@ -25,7 +39,14 @@ type ChatEntry =
   | { kind: "user"; key: string; text: string; photoCount: number }
   | { kind: "assistant"; key: string; text: string; mealIds: string[] }
   // AI に届かなかった 1 通の知らせ。送った内容（写真も）を持ち、1 回だけフォームへ写せる
-  | { kind: "fallback"; key: string; reason: FallbackReason; draft: ChatDraft; photos: ChatPhoto[]; moved: boolean };
+  | {
+      kind: "fallback";
+      key: string;
+      reason: FallbackReason;
+      draft: ChatDraft;
+      photos: ChatPhoto[];
+      moved: boolean;
+    };
 
 const GREETING =
   "何を食べましたか？ 料理名だけ・写真だけ・レシピ（URL か本文）だけでも、AI が料理名と食材のタグを付けてすぐ記録します。違っていたら「豚肉だったよ」のように送ってください。";
@@ -101,7 +122,9 @@ export function MealChat({
     e.currentTarget.value = "";
     if (files.length === 0) return;
     const room = MAX_PHOTOS_PER_MESSAGE - pending.length;
-    setNotice(files.length > room ? `1 回に送れる写真は ${MAX_PHOTOS_PER_MESSAGE} 枚までです。` : null);
+    setNotice(
+      files.length > room ? `1 回に送れる写真は ${MAX_PHOTOS_PER_MESSAGE} 枚までです。` : null,
+    );
     setPreparing(true);
     let unreadable = false;
     for (const file of files.slice(0, Math.max(0, room))) {
@@ -110,7 +133,11 @@ export function MealChat({
         unreadable = true;
         continue;
       }
-      const photo = { key: crypto.randomUUID(), prepared, previewUrl: URL.createObjectURL(prepared.thumb.blob) };
+      const photo = {
+        key: crypto.randomUUID(),
+        prepared,
+        previewUrl: URL.createObjectURL(prepared.thumb.blob),
+      };
       setPending((prev) => [...prev, photo]);
     }
     if (unreadable) setNotice(UNREADABLE_PHOTO);
@@ -130,7 +157,10 @@ export function MealChat({
     const photos = pending;
     if (thinking || preparing || (message === "" && photos.length === 0)) return;
     const turns = turnsToSend(entries, message);
-    setEntries((prev) => [...prev, { kind: "user", key: crypto.randomUUID(), text: message, photoCount: photos.length }]);
+    setEntries((prev) => [
+      ...prev,
+      { kind: "user", key: crypto.randomUUID(), text: message, photoCount: photos.length },
+    ]);
     setText("");
     setPending([]);
     setNotice(null);
@@ -171,7 +201,9 @@ export function MealChat({
     } else if (photos.length > 0) {
       setPending((prev) => [...photos, ...prev]);
     }
-    const written = meals.map((m) => (m.id === photoMealId ? { ...m, photos: [...m.photos, ...uploaded] } : m));
+    const written = meals.map((m) =>
+      m.id === photoMealId ? { ...m, photos: [...m.photos, ...uploaded] } : m,
+    );
     setSnapshots((prev) => new Map([...prev, ...written.map((m): [string, Meal] => [m.id, m])]));
     setRecords((prev) => rememberRecords(prev, written));
     setEntries((prev) => [
@@ -190,7 +222,10 @@ export function MealChat({
   // 入力欄の書きかけ（と選んだ写真）を持ってフォームへ。何も無ければ空のフォームを開くだけ
   const writeForm = () => {
     const message = text.trim();
-    const handoff = message === "" && pending.length === 0 ? null : { draft: draftFromMessage(message), photos: pending };
+    const handoff =
+      message === "" && pending.length === 0
+        ? null
+        : { draft: draftFromMessage(message), photos: pending };
     if (handoff) {
       setText("");
       setPending([]);
@@ -198,7 +233,9 @@ export function MealChat({
     closeThen(() => onWriteForm(handoff));
   };
   const moveToForm = (entry: Extract<ChatEntry, { kind: "fallback" }>) => {
-    setEntries((prev) => prev.map((e) => (e.key === entry.key ? { ...entry, moved: true, photos: [] } : e)));
+    setEntries((prev) =>
+      prev.map((e) => (e.key === entry.key ? { ...entry, moved: true, photos: [] } : e)),
+    );
     closeThen(() => onWriteForm({ draft: entry.draft, photos: entry.photos }));
   };
 
@@ -242,7 +279,9 @@ export function MealChat({
                 onMoveToForm={moveToForm}
               />
             ))}
-            {thinking && <li className="chat__msg chat__msg--assistant chat__msg--thinking">考えています…</li>}
+            {thinking && (
+              <li className="chat__msg chat__msg--assistant chat__msg--thinking">考えています…</li>
+            )}
           </ol>
         </div>
         <form className="chat__composer" onSubmit={(e) => void send(e)}>
@@ -251,7 +290,11 @@ export function MealChat({
               {pending.map((p, i) => (
                 <li key={p.key} className="photo-pending">
                   <img src={p.previewUrl} alt={`送る写真 ${i + 1}`} />
-                  <button type="button" className="btn btn--small" onClick={() => removePending(p.key)}>
+                  <button
+                    type="button"
+                    className="btn btn--small"
+                    onClick={() => removePending(p.key)}
+                  >
                     外す<span className="visually-hidden">（送る写真 {i + 1}）</span>
                   </button>
                 </li>
@@ -293,7 +336,11 @@ export function MealChat({
                 onChange={(e) => void onPickPhotos(e)}
               />
             </label>
-            <button type="submit" className="btn btn--primary btn--small" disabled={thinking || preparing}>
+            <button
+              type="submit"
+              className="btn btn--primary btn--small"
+              disabled={thinking || preparing}
+            >
               送る
             </button>
           </div>
@@ -335,7 +382,12 @@ function ChatEntryItem({
           {meals.length > 0 && (
             <ul className="chat__cards" role="list">
               {meals.map((meal) => (
-                <ChatMealCard key={meal.id} spaceId={spaceId} meal={meal} onOpen={() => onOpenMeal(meal.id)} />
+                <ChatMealCard
+                  key={meal.id}
+                  spaceId={spaceId}
+                  meal={meal}
+                  onOpen={() => onOpenMeal(meal.id)}
+                />
               ))}
             </ul>
           )}
@@ -359,7 +411,15 @@ function ChatEntryItem({
 }
 
 // AI が記録した・直した記録。間違いはここから詳細を開いて手で直せる（requirements 20）
-function ChatMealCard({ spaceId, meal, onOpen }: { spaceId: string; meal: Meal; onOpen: () => void }) {
+function ChatMealCard({
+  spaceId,
+  meal,
+  onOpen,
+}: {
+  spaceId: string;
+  meal: Meal;
+  onOpen: () => void;
+}) {
   const photo = meal.photos[0];
   return (
     <li className="chat-card">

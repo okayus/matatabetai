@@ -5,7 +5,18 @@ import { execFileSync } from "node:child_process";
 export function executeLocalSql(sql: string): void {
   execFileSync(
     "pnpm",
-    ["exec", "wrangler", "d1", "execute", "matatabetai", "--local", "--persist-to", ".wrangler/state", "--command", sql],
+    [
+      "exec",
+      "wrangler",
+      "d1",
+      "execute",
+      "matatabetai",
+      "--local",
+      "--persist-to",
+      ".wrangler/state",
+      "--command",
+      sql,
+    ],
     { stdio: "pipe" },
   );
 }

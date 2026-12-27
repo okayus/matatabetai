@@ -26,7 +26,12 @@ import { formatEatenOn } from "../format";
 import { clampIndex, snapIndex } from "../lib/carousel";
 import { preparePhoto } from "../lib/image-prep";
 import { formatCredit, mergeCookOptions } from "../lib/meal-cooks";
-import { MEAL_TYPE_LABEL, mealFormFrom, toMealContentBody, type MealFormState } from "../lib/meal-form";
+import {
+  MEAL_TYPE_LABEL,
+  mealFormFrom,
+  toMealContentBody,
+  type MealFormState,
+} from "../lib/meal-form";
 import { sortByRecency } from "../lib/meal-order";
 import { MealFields } from "./MealFields";
 import { PhotoGrid } from "./PhotoGrid";
@@ -125,7 +130,9 @@ export function MealList({
     }
     onMealsChange((prev) =>
       prev.map((x) =>
-        x.id === m.id ? { ...x, mataTabetai: r.value.mataTabetai, updatedAt: r.value.updatedAt } : x,
+        x.id === m.id
+          ? { ...x, mataTabetai: r.value.mataTabetai, updatedAt: r.value.updatedAt }
+          : x,
       ),
     );
   };
@@ -309,7 +316,11 @@ function MealItem(props: MealItemProps) {
           <button ref={editButton} type="button" className="btn btn--small" onClick={onEdit}>
             編集<span className="visually-hidden">（{meal.name}）</span>
           </button>
-          <button type="button" className="btn btn--danger btn--small" onClick={() => onRemove(meal)}>
+          <button
+            type="button"
+            className="btn btn--danger btn--small"
+            onClick={() => onRemove(meal)}
+          >
             削除<span className="visually-hidden">（{meal.name}）</span>
           </button>
         </div>
@@ -433,7 +444,10 @@ function MealEditForm({
                       disabled={busy}
                       onClick={() => void onRemovePhoto(p)}
                     >
-                      外す<span className="visually-hidden">（{meal.name} の写真 {i + 1}）</span>
+                      外す
+                      <span className="visually-hidden">
+                        （{meal.name} の写真 {i + 1}）
+                      </span>
                     </button>
                   </li>
                 ))}

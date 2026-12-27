@@ -280,10 +280,7 @@ export const mealLinkPreviews = sqliteTable(
     // 1 投稿につき kind ごとに 1 行。一覧は WHERE meal_id IN (…) なので PK の先頭列で引ける
     primaryKey({ columns: [t.mealId, t.kind] }),
     check("meal_link_previews_kind_check", sql`${t.kind} IN ('recipe', 'shop')`),
-    check(
-      "meal_link_previews_status_check",
-      sql`${t.status} IN ('pending', 'ok', 'failed')`,
-    ),
+    check("meal_link_previews_status_check", sql`${t.status} IN ('pending', 'ok', 'failed')`),
   ],
 );
 

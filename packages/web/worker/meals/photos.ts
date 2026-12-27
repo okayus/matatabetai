@@ -78,7 +78,13 @@ export async function uploadMealPhoto(
     throw e;
   }
 
-  return { id, width: input.width, height: input.height, hasThumb: thumbKey !== null, createdAt: now };
+  return {
+    id,
+    width: input.width,
+    height: input.height,
+    hasThumb: thumbKey !== null,
+    createdAt: now,
+  };
 }
 
 // 一覧用。meal は呼び出し側が space で絞った id 群なので join は不要
@@ -131,9 +137,7 @@ export async function getPhoto(
     })
     .from(mealPhotos)
     .innerJoin(meals, eq(mealPhotos.mealId, meals.id))
-    .where(
-      and(eq(mealPhotos.id, photoId), eq(meals.id, mealId), eq(meals.spaceId, spaceId)),
-    );
+    .where(and(eq(mealPhotos.id, photoId), eq(meals.id, mealId), eq(meals.spaceId, spaceId)));
   return rows[0] ?? null;
 }
 
@@ -155,11 +159,7 @@ export async function deleteMealPhoto(
 }
 
 // 親 meal 削除用: 消すべき key を全部集める（行は CASCADE で消えるので R2 だけがこちらの責務）
-export async function photoKeysOfMeal(
-  db: Db,
-  spaceId: SpaceId,
-  mealId: MealId,
-): Promise<string[]> {
+export async function photoKeysOfMeal(db: Db, spaceId: SpaceId, mealId: MealId): Promise<string[]> {
   const rows = await db
     .select({ r2Key: mealPhotos.r2Key, thumbKey: mealPhotos.thumbKey })
     .from(mealPhotos)

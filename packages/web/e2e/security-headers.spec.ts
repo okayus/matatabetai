@@ -24,7 +24,9 @@ test("unknown /api path never falls through to the SPA", async ({ request }) => 
 });
 
 test("a non-GET API request without a matching Origin is refused", async ({ request }) => {
-  const res = await request.post("/api/auth/login/begin", { headers: { Origin: "https://evil.example" } });
+  const res = await request.post("/api/auth/login/begin", {
+    headers: { Origin: "https://evil.example" },
+  });
   expect(res.status()).toBe(403);
   expect(await res.json()).toEqual({ error: { type: "csrf_origin_mismatch" } });
 });

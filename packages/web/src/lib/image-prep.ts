@@ -27,16 +27,19 @@ function draw(bitmap: ImageBitmap, maxPx: number): HTMLCanvasElement {
 
 async function encode(bitmap: ImageBitmap, maxPx: number): Promise<PreparedImage> {
   const canvas = draw(bitmap, maxPx);
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY),
-  );
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY);
+  });
   if (!blob) throw new Error("canvas.toBlob returned null");
   return { blob, width: canvas.width, height: canvas.height };
 }
 
 // デコードできないファイル（Chrome / Android の HEIC、壊れたデータ）は null。
 // その場合なにもアップロードせず、呼び出し側が案内を出す
-async function withBitmap<T>(file: File, use: (bitmap: ImageBitmap) => Promise<T>): Promise<T | null> {
+async function withBitmap<T>(
+  file: File,
+  run: (bitmap: ImageBitmap) => Promise<T>,
+): Promise<T | null> {
   let bitmap: ImageBitmap;
   try {
     // from-image が EXIF の orientation を適用する（縦写真が横倒しにならない）
@@ -45,7 +48,7 @@ async function withBitmap<T>(file: File, use: (bitmap: ImageBitmap) => Promise<T
     return null;
   }
   try {
-    return await use(bitmap);
+    return await run(bitmap);
   } finally {
     bitmap.close();
   }

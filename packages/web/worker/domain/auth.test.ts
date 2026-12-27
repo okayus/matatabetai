@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   BeginRegistrationInput,
   CredentialId,
@@ -38,8 +38,12 @@ describe("UserId / CredentialId", () => {
 
 describe("request shapes", () => {
   it("register/begin accepts either token, not requiring both", () => {
-    expect(BeginRegistrationInput.safeParse({ displayName: "x", inviteToken: "a".repeat(64) }).success).toBe(true);
-    expect(BeginRegistrationInput.safeParse({ displayName: "x", initialRegistrationToken: "t" }).success).toBe(true);
+    expect(
+      BeginRegistrationInput.safeParse({ displayName: "x", inviteToken: "a".repeat(64) }).success,
+    ).toBe(true);
+    expect(
+      BeginRegistrationInput.safeParse({ displayName: "x", initialRegistrationToken: "t" }).success,
+    ).toBe(true);
     expect(BeginRegistrationInput.safeParse({ displayName: "x" }).success).toBe(true);
     expect(BeginRegistrationInput.safeParse({}).success).toBe(false);
   });

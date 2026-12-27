@@ -9,7 +9,7 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": true
+    "run_worker_first": true,
   },
   "vars": {
     // RP_ID は本番ホストに固定済（WebAuthn 採用時の credential 不変性のため、ここを変えると全 credential が無効化）。
@@ -17,15 +17,15 @@
     "RP_ID": "matatabetai.shiraoka.workers.dev",
     "ORIGIN": "https://matatabetai.shiraoka.workers.dev",
     // authenticator の登録シートに出る表示名
-    "RP_NAME": "またたべたい"
+    "RP_NAME": "またたべたい",
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "matatabetai",
       "database_id": "58a6232f-2847-4f9b-936f-725704d1fb61",
-      "migrations_dir": "drizzle"
-    }
+      "migrations_dir": "drizzle",
+    },
   ],
   "r2_buckets": [
     {
@@ -33,8 +33,8 @@
       // （skill cloudflare-r2-private-image-upload）。ローカル/e2e は Miniflare が模擬する。
       // deploy には bucket の実在と deploy token の Workers R2 Storage: Edit が要る（host-setup 5）
       "binding": "PHOTOS_BUCKET",
-      "bucket_name": "matatabetai-photos"
-    }
+      "bucket_name": "matatabetai-photos",
+    },
   ],
   // AI と記録するチャット（requirements 20、ADR-015）。Workers AI はローカルでも常にリモートで動き、
   // 資格情報の無いコンテナでは使えない — vite は remoteBindings: false、e2e は wrangler dev --local で
@@ -42,7 +42,7 @@
   // deploy には build token の Workers AI: Read が要る（skill cloudflare-api-token-permissions）
   "ai": {
     "binding": "AI",
-    "remote": true
+    "remote": true,
   },
   // チャットの送信の上限（利用者ごと）。AI の無料枠（1 日 10,000 Neurons）はアカウント全体で
   // 共有なので、1 人の連打で家族全員がその日使えなくなるのを防ぐ。namespace_id はアカウント内で一意
@@ -50,7 +50,7 @@
     {
       "name": "CHAT_RATE_LIMITER",
       "namespace_id": "7201",
-      "simple": { "limit": 10, "period": 60 }
-    }
-  ]
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
 }

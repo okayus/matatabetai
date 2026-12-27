@@ -42,7 +42,9 @@ test("OGP が取れた URL はカードになり、取れない URL はプレー
   await composer.getByRole("textbox", { name: "レシピ URL", exact: true }).fill(FIXTURE_URL);
   await composer.getByRole("button", { name: "＋ レシピ URL を追加" }).click();
   await composer.getByRole("textbox", { name: "レシピ URL 2" }).fill(TITLE_ONLY_URL);
-  await composer.getByRole("textbox", { name: "お店・商品 URL", exact: true }).fill(UNREACHABLE_URL);
+  await composer
+    .getByRole("textbox", { name: "お店・商品 URL", exact: true })
+    .fill(UNREACHABLE_URL);
   await composer.getByRole("button", { name: "記録する" }).click();
   await expect(composer).toBeHidden();
   await showDetails();
@@ -98,7 +100,10 @@ test("OGP が取れた URL はカードになり、取れない URL はプレー
   expect(
     (
       await page.request.get(
-        imagePath.replace(/\/links\/[0-9a-f-]{36}\//, "/links/00000000-0000-4000-8000-000000000003/"),
+        imagePath.replace(
+          /\/links\/[0-9a-f-]{36}\//,
+          "/links/00000000-0000-4000-8000-000000000003/",
+        ),
       )
     ).status(),
   ).toBe(404);

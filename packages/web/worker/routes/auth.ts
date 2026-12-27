@@ -89,7 +89,10 @@ async function verifyRegistration(
     if (!v.verified) return { type: "challenge_mismatch", message: "Registration not verified" };
     return v;
   } catch (e) {
-    return { type: "challenge_mismatch", message: e instanceof Error ? e.message : "verification failed" };
+    return {
+      type: "challenge_mismatch",
+      message: e instanceof Error ? e.message : "verification failed",
+    };
   }
 }
 
@@ -137,7 +140,11 @@ export const authRoutes = new Hono<AppEnv>()
     } else {
       // secret が未設定なら登録は閉じている（deploy 直後の空白時間も含めて）
       const secret = c.env.INITIAL_REGISTRATION_TOKEN;
-      if (!secret || !initialRegistrationToken || !(await secretEquals(initialRegistrationToken, secret))) {
+      if (
+        !secret ||
+        !initialRegistrationToken ||
+        !(await secretEquals(initialRegistrationToken, secret))
+      ) {
         return fail(c, { type: "registration_closed" });
       }
       state = { kind: "initial", uid: pendingUserId, displayName };
@@ -155,13 +162,10 @@ export const authRoutes = new Hono<AppEnv>()
     if (!ch || (ch.state.kind !== "initial" && ch.state.kind !== "invite")) {
       return fail(c, { type: "challenge_mismatch", message: "No registration challenge" });
     }
-    const v = await verifyRegistration(
-      c.env,
-      parsed.value.response as RegistrationResponseJSON,
-      ch.challenge,
-    );
+    const v = await verifyRegistration(c.env, parsed.value.response, ch.challenge);
     if (!("verified" in v)) return fail(c, v);
-    if (!v.verified) return fail(c, { type: "challenge_mismatch", message: "Registration not verified" });
+    if (!v.verified)
+      return fail(c, { type: "challenge_mismatch", message: "Registration not verified" });
 
     const now = new Date().toISOString();
     const user: NewUser = { id: ch.state.uid, displayName: ch.state.displayName, createdAt: now };
@@ -278,7 +282,7 @@ export const authRoutes = new Hono<AppEnv>()
     return c.json(rows);
   })
   .post("/credentials/add/begin", sessionMiddleware(), async (c) => {
-    const parsed = parseWith(AddCredentialBeginInput, await json(c) ?? {});
+    const parsed = parseWith(AddCredentialBeginInput, (await json(c)) ?? {});
     if (parsed.isErr()) return fail(c, parsed.error);
     const userId = c.var.userId;
     const existing = await drizzle(c.env.DB)
@@ -296,13 +300,10 @@ export const authRoutes = new Hono<AppEnv>()
     if (!ch || ch.state.kind !== "add-credential" || ch.state.uid !== c.var.userId) {
       return fail(c, { type: "challenge_mismatch", message: "No add-credential challenge" });
     }
-    const v = await verifyRegistration(
-      c.env,
-      parsed.value.response as RegistrationResponseJSON,
-      ch.challenge,
-    );
+    const v = await verifyRegistration(c.env, parsed.value.response, ch.challenge);
     if (!("verified" in v)) return fail(c, v);
-    if (!v.verified) return fail(c, { type: "challenge_mismatch", message: "Registration not verified" });
+    if (!v.verified)
+      return fail(c, { type: "challenge_mismatch", message: "Registration not verified" });
     const now = new Date().toISOString();
     const cred = credentialFrom(v, c.var.userId, parsed.value.deviceName, now);
     await drizzle(c.env.DB)
@@ -320,7 +321,8 @@ export const authRoutes = new Hono<AppEnv>()
       .set({ deviceName: parsed.value.deviceName })
       .where(and(eq(credentials.id, id.value), eq(credentials.userId, c.var.userId)))
       .returning({ id: credentials.id });
-    if (updated.length === 0) return fail(c, { type: "not_found", message: "Credential not found" });
+    if (updated.length === 0)
+      return fail(c, { type: "not_found", message: "Credential not found" });
     return c.json({ id: id.value, deviceName: parsed.value.deviceName });
   })
   .delete("/credentials/:id", sessionMiddleware(), async (c) => {
@@ -337,6 +339,7 @@ export const authRoutes = new Hono<AppEnv>()
       .delete(credentials)
       .where(and(eq(credentials.id, id.value), eq(credentials.userId, c.var.userId)))
       .returning({ id: credentials.id });
-    if (deleted.length === 0) return fail(c, { type: "not_found", message: "Credential not found" });
+    if (deleted.length === 0)
+      return fail(c, { type: "not_found", message: "Credential not found" });
     return c.json({});
   });

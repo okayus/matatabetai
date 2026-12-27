@@ -165,11 +165,9 @@ function field(value: string | null, max: number): string | null {
 
 // 候補 → 保存する値。見出し（og:title か <title>）が取れなければ null = 失敗扱いで、
 // リンクはプレーンなまま（ADR-007 §5）。画像は取れたら添える、程度のもの
-export function toSnapshot(
-  candidates: OgpCandidates,
-  pageUrl: string,
-): LinkPreviewSnapshot | null {
-  const title = field(candidates.ogTitle, MAX_TITLE_CHARS) ?? field(candidates.htmlTitle, MAX_TITLE_CHARS);
+export function toSnapshot(candidates: OgpCandidates, pageUrl: string): LinkPreviewSnapshot | null {
+  const title =
+    field(candidates.ogTitle, MAX_TITLE_CHARS) ?? field(candidates.htmlTitle, MAX_TITLE_CHARS);
   if (title === null) return null;
   const image = clean(candidates.ogImage);
   return {

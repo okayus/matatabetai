@@ -140,7 +140,11 @@ function MembersSection({
               </span>
             </div>
             {(isOwner || m.userId === me.id) && (
-              <button type="button" className="btn btn--danger btn--small" onClick={() => void remove(m.userId)}>
+              <button
+                type="button"
+                className="btn btn--danger btn--small"
+                onClick={() => void remove(m.userId)}
+              >
                 {m.userId === me.id ? "抜ける" : "外す"}
               </button>
             )}
@@ -208,14 +212,21 @@ function InvitesSection({ spaceId }: { spaceId: string }) {
   return (
     <div className="card stack">
       <h2>招待</h2>
-      <p className="muted">招待リンクは 7 日間・1 回だけ使えます。LINE などで家族に送ってください。</p>
+      <p className="muted">
+        招待リンクは 7 日間・1 回だけ使えます。LINE などで家族に送ってください。
+      </p>
       <button type="button" className="btn btn--primary" onClick={() => void issue()}>
         招待リンクを作る
       </button>
       {issued && (
         <div className="stack stack--tight">
           <label htmlFor="invite-url">招待リンク（このあとは表示されません）</label>
-          <input id="invite-url" readOnly value={issued.url} onFocus={(e) => e.currentTarget.select()} />
+          <input
+            id="invite-url"
+            readOnly
+            value={issued.url}
+            onFocus={(e) => e.currentTarget.select()}
+          />
           <div className="row">
             <button type="button" className="btn" onClick={() => void copy()}>
               {copied ? "コピーしました" : "コピー"}
@@ -236,7 +247,11 @@ function InvitesSection({ spaceId }: { spaceId: string }) {
             {pending.map((i) => (
               <li key={i.id} className="list-item">
                 <span className="muted">{formatDateTime(i.expiresAt)} まで有効</span>
-                <button type="button" className="btn btn--danger btn--small" onClick={() => void revoke(i.id)}>
+                <button
+                  type="button"
+                  className="btn btn--danger btn--small"
+                  onClick={() => void revoke(i.id)}
+                >
                   取り消す
                 </button>
               </li>

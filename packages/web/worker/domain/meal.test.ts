@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   MAX_COOKS_PER_MEAL,
   MAX_LINKS_PER_MEAL,
@@ -50,7 +50,11 @@ describe("isHttpUrl", () => {
 
 // DB に凍結して残した meals_recipe_source_check と同じ判定（ADR-007 §2）。
 // 導出した値がこれを満たすことが additive migration の前提 — 破れると INSERT が CHECK で落ちる
-function satisfiesFrozenCheck(type: string, url: string | null, recipeText: string | null): boolean {
+function satisfiesFrozenCheck(
+  type: string,
+  url: string | null,
+  recipeText: string | null,
+): boolean {
   if (type === "url") return url !== null && recipeText === null;
   if (type === "text") return recipeText !== null && url === null;
   return url === null && recipeText === null;
@@ -61,10 +65,13 @@ describe("frozenRecipeColumns", () => {
     expect(frozenRecipeColumns(null)).toEqual({ recipeSourceType: "none", url: null });
     expect(frozenRecipeColumns("鍋で煮る")).toEqual({ recipeSourceType: "text", url: null });
   });
-  it.each([null, "鍋で煮る"])("導出した凍結列は凍結した CHECK を満たす（recipeMemo = %j）", (memo) => {
-    const { recipeSourceType, url } = frozenRecipeColumns(memo);
-    expect(satisfiesFrozenCheck(recipeSourceType, url, memo)).toBe(true);
-  });
+  it.each([null, "鍋で煮る"])(
+    "導出した凍結列は凍結した CHECK を満たす（recipeMemo = %j）",
+    (memo) => {
+      const { recipeSourceType, url } = frozenRecipeColumns(memo);
+      expect(satisfiesFrozenCheck(recipeSourceType, url, memo)).toBe(true);
+    },
+  );
 });
 
 describe("uniqueTagNames", () => {
@@ -75,7 +82,7 @@ describe("uniqueTagNames", () => {
 });
 
 describe("TagListQuery", () => {
-  it("all は無指定で偽・\"1\" で真、ほかの値は弾く（mataTabetai と同じ読み）", () => {
+  it('all は無指定で偽・"1" で真、ほかの値は弾く（mataTabetai と同じ読み）', () => {
     expect(TagListQuery.parse({})).toEqual({ all: false });
     expect(TagListQuery.parse({ all: "1" })).toEqual({ all: true });
     expect(TagListQuery.safeParse({ all: "true" }).success).toBe(false);
@@ -83,7 +90,7 @@ describe("TagListQuery", () => {
 });
 
 describe("MealListQuery", () => {
-  it("タグは正規形で重複を畳み、mataTabetai は無指定で偽・\"1\" で真", () => {
+  it('タグは正規形で重複を畳み、mataTabetai は無指定で偽・"1" で真', () => {
     const r = MealListQuery.safeParse({ tags: ["トマト", "ﾄﾏﾄ"] });
     expect(r.success).toBe(true);
     if (r.success) {
@@ -94,7 +101,7 @@ describe("MealListQuery", () => {
     expect(on.success).toBe(true);
     if (on.success) expect(on.data.mataTabetai).toBe(true);
   });
-  it("mataTabetai は「絞るか絞らないか」の一択 — \"1\" 以外の値は弾く", () => {
+  it('mataTabetai は「絞るか絞らないか」の一択 — "1" 以外の値は弾く', () => {
     expect(MealListQuery.safeParse({ tags: [], mataTabetai: "true" }).success).toBe(false);
     expect(MealListQuery.safeParse({ tags: [], mataTabetai: "0" }).success).toBe(false);
   });
@@ -130,14 +137,10 @@ describe("MealStatsQuery", () => {
     expect(MealStatsQuery.safeParse({}).success).toBe(true);
     expect(MealStatsQuery.safeParse({ from: "2026-01-01" }).success).toBe(true);
     expect(MealStatsQuery.safeParse({ to: "2026-01-31" }).success).toBe(true);
-    expect(
-      MealStatsQuery.safeParse({ from: "2026-09-02", to: "2026-09-02" }).success,
-    ).toBe(true);
+    expect(MealStatsQuery.safeParse({ from: "2026-09-02", to: "2026-09-02" }).success).toBe(true);
   });
   it("逆転した期間（from > to）は弾く", () => {
-    expect(
-      MealStatsQuery.safeParse({ from: "2026-09-02", to: "2026-09-01" }).success,
-    ).toBe(false);
+    expect(MealStatsQuery.safeParse({ from: "2026-09-02", to: "2026-09-01" }).success).toBe(false);
   });
 });
 
@@ -190,7 +193,9 @@ describe("MealContentInput", () => {
   it(`作った人は ${MAX_COOKS_PER_MEAL} 人まで`, () => {
     const ids = (n: number) =>
       Array.from({ length: n }, (_, i) => `11111111-1111-4111-8111-${String(i).padStart(12, "0")}`);
-    expect(MealContentInput.safeParse({ ...base, cookUserIds: ids(MAX_COOKS_PER_MEAL) }).success).toBe(true);
+    expect(
+      MealContentInput.safeParse({ ...base, cookUserIds: ids(MAX_COOKS_PER_MEAL) }).success,
+    ).toBe(true);
     expect(
       MealContentInput.safeParse({ ...base, cookUserIds: ids(MAX_COOKS_PER_MEAL + 1) }).success,
     ).toBe(false);
@@ -202,7 +207,9 @@ describe("MealContentInput", () => {
   });
   it("note は改行を許すが他の制御文字は拒む", () => {
     expect(MealContentInput.safeParse({ ...base, note: "うまい\nまた作る" }).success).toBe(true);
-    expect(MealContentInput.safeParse({ ...base, note: `a${String.fromCharCode(7)}b` }).success).toBe(false);
+    expect(
+      MealContentInput.safeParse({ ...base, note: `a${String.fromCharCode(7)}b` }).success,
+    ).toBe(false);
   });
   it("レシピ URL・お店 URL・作り方メモは併用でき、どちらの URL も複数貼れる（ADR-010 §1）", () => {
     const r = MealContentInput.safeParse({
@@ -222,9 +229,15 @@ describe("MealContentInput", () => {
     }
   });
   it("どちらの URL 欄も http(s) 以外を拒む", () => {
-    expect(MealContentInput.safeParse({ ...base, recipeUrls: ["javascript:alert(1)"] }).success).toBe(false);
-    expect(MealContentInput.safeParse({ ...base, shopUrls: ["javascript:alert(1)"] }).success).toBe(false);
-    expect(MealContentInput.safeParse({ ...base, recipeUrls: ["https://example.com"] }).success).toBe(true);
+    expect(
+      MealContentInput.safeParse({ ...base, recipeUrls: ["javascript:alert(1)"] }).success,
+    ).toBe(false);
+    expect(MealContentInput.safeParse({ ...base, shopUrls: ["javascript:alert(1)"] }).success).toBe(
+      false,
+    );
+    expect(
+      MealContentInput.safeParse({ ...base, recipeUrls: ["https://example.com"] }).success,
+    ).toBe(true);
   });
   it("空欄は落ちる（フォームは常に空の 1 行を残すので、未入力はこの形で届く）", () => {
     const r = MealContentInput.safeParse({
@@ -269,7 +282,8 @@ describe("MealContentInput", () => {
       MealContentInput.safeParse({ ...base, recipeUrls: urls(MAX_LINKS_PER_MEAL, "r") }).success,
     ).toBe(true);
     expect(
-      MealContentInput.safeParse({ ...base, recipeUrls: urls(MAX_LINKS_PER_MEAL + 1, "r") }).success,
+      MealContentInput.safeParse({ ...base, recipeUrls: urls(MAX_LINKS_PER_MEAL + 1, "r") })
+        .success,
     ).toBe(false);
     // 片方だけ見れば上限内でも、合わせて超えるなら拒む
     expect(

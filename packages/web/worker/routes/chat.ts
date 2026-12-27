@@ -20,7 +20,13 @@ import type { LinkPreviewSnapshot } from "../domain/link-preview";
 import type { SpaceEnv } from "../env";
 import { createMeal, setMataTabetai, updateMeal } from "../meals/commands";
 import { fetchSnapshot, runLinkPreviewJobs } from "../meals/links";
-import { getMeal, listSpaceTags, listSuggestions, mealsByIds, type MealSummary } from "../meals/queries";
+import {
+  getMeal,
+  listSpaceTags,
+  listSuggestions,
+  mealsByIds,
+  type MealSummary,
+} from "../meals/queries";
 import { listMembers } from "../spaces/queries";
 
 type Ctx = Context<SpaceEnv>;
@@ -45,16 +51,30 @@ function withinRateLimit(limiter: RateLimit, key: string): Promise<boolean> {
 }
 
 // AI に見せる文脈（ADR-015 §3）。送られた URL のページは D1 と並べて取りに行く
-async function loadContext(c: Ctx, req: ChatRequest, urls: readonly string[]): Promise<ChatContext> {
+async function loadContext(
+  c: Ctx,
+  req: ChatRequest,
+  urls: readonly string[],
+): Promise<ChatContext> {
   const db = drizzle(c.env.DB);
   const [members, vocabulary, recentDishes, records, pages] = await Promise.all([
     listMembers(db, c.var.spaceId),
     listSpaceTags(db, c.var.spaceId),
     listSuggestions(db, c.var.spaceId, []),
     mealsByIds(db, c.var.spaceId, req.records),
-    Promise.all(urls.map(async (url): Promise<ChatPage> => ({ url, snapshot: await fetchSnapshot(url) }))),
+    Promise.all(
+      urls.map(async (url): Promise<ChatPage> => ({ url, snapshot: await fetchSnapshot(url) })),
+    ),
   ]);
-  return { today: req.today, senderId: c.var.userId, members, vocabulary, recentDishes, records, pages };
+  return {
+    today: req.today,
+    senderId: c.var.userId,
+    members,
+    vocabulary,
+    recentDishes,
+    records,
+    pages,
+  };
 }
 
 type Written = { outcome: ActionOutcome; meal: MealSummary | null; withPhotos: boolean };
@@ -73,7 +93,14 @@ async function write(
     if (action.mataTabetai) await setMataTabetai(DB, c.var.spaceId, created.id, true, now);
     if (created.previewTargets.length > 0) {
       c.executionCtx.waitUntil(
-        runLinkPreviewJobs(DB, PHOTOS_BUCKET, c.var.spaceId, created.id, created.previewTargets, prefetched),
+        runLinkPreviewJobs(
+          DB,
+          PHOTOS_BUCKET,
+          c.var.spaceId,
+          created.id,
+          created.previewTargets,
+          prefetched,
+        ),
       );
     }
     const meal = await getMeal(drizzle(DB), c.var.spaceId, created.id);
@@ -83,16 +110,34 @@ async function write(
       withPhotos: action.withPhotos,
     };
   }
-  const targets = await updateMeal(DB, PHOTOS_BUCKET, c.var.spaceId, action.mealId, action.input, now);
+  const targets = await updateMeal(
+    DB,
+    PHOTOS_BUCKET,
+    c.var.spaceId,
+    action.mealId,
+    action.input,
+    now,
+  );
   // 送る直前に家族が消した
-  if (targets === null) return { outcome: { kind: "rejected", reason: "unknown_record" }, meal: null, withPhotos: false };
-  if (action.mataTabetai !== null) await setMataTabetai(DB, c.var.spaceId, action.mealId, action.mataTabetai, now);
+  if (targets === null)
+    return {
+      outcome: { kind: "rejected", reason: "unknown_record" },
+      meal: null,
+      withPhotos: false,
+    };
+  if (action.mataTabetai !== null)
+    await setMataTabetai(DB, c.var.spaceId, action.mealId, action.mataTabetai, now);
   if (targets.length > 0) {
-    c.executionCtx.waitUntil(runLinkPreviewJobs(DB, PHOTOS_BUCKET, c.var.spaceId, action.mealId, targets, prefetched));
+    c.executionCtx.waitUntil(
+      runLinkPreviewJobs(DB, PHOTOS_BUCKET, c.var.spaceId, action.mealId, targets, prefetched),
+    );
   }
   const meal = await getMeal(drizzle(DB), c.var.spaceId, action.mealId);
   return {
-    outcome: meal === null ? { kind: "rejected", reason: "unknown_record" } : { kind: "updated", name: meal.name },
+    outcome:
+      meal === null
+        ? { kind: "rejected", reason: "unknown_record" }
+        : { kind: "updated", name: meal.name },
     meal,
     withPhotos: action.withPhotos,
   };
@@ -107,7 +152,11 @@ async function writeAll(
   const written: Written[] = [];
   for (const action of actions) {
     if (action.kind === "rejected") {
-      written.push({ outcome: { kind: "rejected", reason: action.reason }, meal: null, withPhotos: false });
+      written.push({
+        outcome: { kind: "rejected", reason: action.reason },
+        meal: null,
+        withPhotos: false,
+      });
       continue;
     }
     const result = await ResultAsync.fromThrowable(
@@ -124,7 +173,8 @@ async function writeAll(
 // その道具の呼び出しを planActions が検証してから書く。返事の文はサーバーが組み立てる
 export const chatRoutes = new Hono<SpaceEnv>().post("/", async (c) => {
   const startedAt = Date.now();
-  if (!(await withinRateLimit(c.env.CHAT_RATE_LIMITER, c.var.userId))) return fail(c, { type: "rate_limited" });
+  if (!(await withinRateLimit(c.env.CHAT_RATE_LIMITER, c.var.userId)))
+    return fail(c, { type: "rate_limited" });
   const parsed = parseWith(ChatRequest, await c.req.json().catch(() => undefined));
   if (parsed.isErr()) return fail(c, parsed.error);
   const req = parsed.value;
@@ -133,7 +183,11 @@ export const chatRoutes = new Hono<SpaceEnv>().post("/", async (c) => {
   const ctx = await loadContext(c, req, urls);
 
   // 写真か URL だけの 1 通は記録してほしい 1 通。聞き返さずに記録させる（ADR-015 §2）
-  const reply = await askAssistant(c.env.AI, buildAiMessages(ctx, req), req.images.length > 0 || urls.length > 0);
+  const reply = await askAssistant(
+    c.env.AI,
+    buildAiMessages(ctx, req),
+    req.images.length > 0 || urls.length > 0,
+  );
   if (reply.isErr()) return fail(c, { type: reply.error });
 
   const actions = planActions(reply.value.calls, {
@@ -157,8 +211,17 @@ export const chatRoutes = new Hono<SpaceEnv>().post("/", async (c) => {
     urls: urls.length,
     records: ctx.records.length,
     calls: reply.value.calls.length,
-    outcomes: written.map((w) => (w.outcome.kind === "rejected" ? w.outcome.reason : w.outcome.kind)),
+    outcomes: written.map((w) =>
+      w.outcome.kind === "rejected" ? w.outcome.reason : w.outcome.kind,
+    ),
     usage: reply.value.usage,
   });
-  return c.json({ reply: composeReply(written.map((w) => w.outcome), reply.value.text), meals, photoMealId });
+  return c.json({
+    reply: composeReply(
+      written.map((w) => w.outcome),
+      reply.value.text,
+    ),
+    meals,
+    photoMealId,
+  });
 });
