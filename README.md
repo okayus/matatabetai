@@ -17,7 +17,7 @@ Cloudflare Workers + D1 + R2 でホスティング（単一 Worker で SPA と A
 ```bash
 ./up.sh                       # = docker compose up -d（資格情報なし・冪等）。初回は build に数分
 ./shell.sh                    # コンテナへ（GitHub token 付き。workspace = リポジトリ root）
-pnpm install && pnpm dev -- --host 0.0.0.0   # → ホストのブラウザで http://localhost:5573/
+pnpm install && pnpm dev --host 0.0.0.0   # → ホストのブラウザで http://localhost:5573/
 ```
 
 ## ライセンス

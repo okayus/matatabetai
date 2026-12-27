@@ -25,7 +25,7 @@
 
 ## コマンドと罠
 
-- 開発はコンテナ内で行う（起動は `./up.sh`）。ルートから `pnpm dev -- --host 0.0.0.0`（ホストからは http://localhost:5573/）、`pnpm check`、`pnpm test`、`pnpm build`。CI は `bash .claude/hooks/check-status.sh` と `pnpm run ci` を走らせる。format と lint は入れていない。ローカルの変数は `packages/web/.dev.vars`（`.dev.vars.example` をコピーする）。
+- 開発はコンテナ内で行う（起動は `./up.sh`）。ルートから `pnpm dev --host 0.0.0.0`（ホストからは http://localhost:5573/）、`pnpm check`、`pnpm test`、`pnpm build`。CI は `bash .claude/hooks/check-status.sh` と `pnpm run ci` を走らせる。`pnpm check` は `wrangler types` と `vp check`（Vite+ の format・lint・型検査）で、整形は `pnpm -C packages/web exec vp check --fix` で直す。lint の autofix は必要な `as` を消すことがあるので、差分を読む。fmt と lint の設定はルートの `vite.config.ts` に置く。ローカルの変数は `packages/web/.dev.vars`（`.dev.vars.example` をコピーする）。
 - Workers AI の binding（`ai`）はローカルでもリモートでしか動かず、資格情報の無いコンテナでは remote proxy が立たない。`vite.config.ts` は `remoteBindings: false`、`e2e:server` は `wrangler dev --local` で外してあり、ローカルのチャットは送ると必ず「AI が使えない」（503）になる。本物の AI の応答は本番で確かめる（ADR-015 §8）。
 - `worker-configuration.d.ts` は gitignore した生成物で、`pnpm check`（または `pnpm types`）が `wrangler.jsonc` から作る。clone の直後や `wrangler.jsonc` を変えた後に型が合わなければ流し直す。
 - ホストで開いたセッションでは、編集と git はホストで行い、pnpm・npx・wrangler などは `docker compose exec -T dev <コマンド>` でコンテナに投げる。ホストで直に叩くと `require-container` hook が止める（依存のコードが隔離の外で動き、コンテナの `node_modules` も壊れる）。作業ツリーはコンテナと共有しているので、ブランチの切り替えはコンテナ側にも効く。
