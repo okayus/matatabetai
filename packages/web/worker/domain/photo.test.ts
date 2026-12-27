@@ -8,8 +8,12 @@ import {
 } from "./photo";
 
 // 先頭バイトのフィクスチャ。実ファイルの先頭 12 バイトと同じ並び
-const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+const JPEG = Uint8Array.from([
+  0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
+]);
+const PNG = Uint8Array.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+]);
 const ascii = (s: string) => Array.from(s, (ch) => ch.charCodeAt(0));
 const WEBP = Uint8Array.from([...ascii("RIFF"), 0x24, 0x00, 0x00, 0x00, ...ascii("WEBP")]);
 const HEIC = Uint8Array.from([0x00, 0x00, 0x00, 0x18, ...ascii("ftyp"), ...ascii("heic")]);
@@ -32,7 +36,9 @@ describe("sniffImageType", () => {
     expect(sniffImageType(Uint8Array.from([]))).toBeNull();
   });
   it("RIFF でも WEBP でなければ null（WAV 等）", () => {
-    expect(sniffImageType(Uint8Array.from([...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WAVE")]))).toBeNull();
+    expect(
+      sniffImageType(Uint8Array.from([...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WAVE")])),
+    ).toBeNull();
   });
   it("JPEG は 3 バイトあれば判定できる（12 バイト未満の入力も総関数）", () => {
     expect(sniffImageType(JPEG.subarray(0, 3))).toBe("image/jpeg");

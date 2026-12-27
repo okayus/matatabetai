@@ -106,10 +106,7 @@ export function repositionedLinkStatements(
 }
 
 // 一覧用。meal は呼び出し側が space で絞った id 群なので join は不要（photosByMealIds と同じ）
-export async function linksByMealIds(
-  db: Db,
-  mealIds: string[],
-): Promise<Map<string, MealLink[]>> {
+export async function linksByMealIds(db: Db, mealIds: string[]): Promise<Map<string, MealLink[]>> {
   const map = new Map<string, MealLink[]>();
   if (mealIds.length === 0) return map;
   const rows = await db
@@ -171,9 +168,7 @@ export async function linkImageKeyOf(
     .select({ imageR2Key: mealLinks.imageR2Key })
     .from(mealLinks)
     .innerJoin(meals, eq(mealLinks.mealId, meals.id))
-    .where(
-      and(eq(mealLinks.id, linkId), eq(mealLinks.mealId, mealId), eq(meals.spaceId, spaceId)),
-    );
+    .where(and(eq(mealLinks.id, linkId), eq(mealLinks.mealId, mealId), eq(meals.spaceId, spaceId)));
   return rows[0]?.imageR2Key ?? null;
 }
 
@@ -187,9 +182,7 @@ export async function linkImageKeysOfMeal(
     .select({ imageR2Key: mealLinks.imageR2Key })
     .from(mealLinks)
     .innerJoin(meals, eq(mealLinks.mealId, meals.id))
-    .where(
-      and(eq(meals.id, mealId), eq(meals.spaceId, spaceId), isNotNull(mealLinks.imageR2Key)),
-    );
+    .where(and(eq(meals.id, mealId), eq(meals.spaceId, spaceId), isNotNull(mealLinks.imageR2Key)));
   return rows.flatMap((r) => (r.imageR2Key === null ? [] : [r.imageR2Key]));
 }
 
@@ -207,7 +200,9 @@ export async function runLinkPreviewJobs(
   targets: readonly LinkPreviewTarget[],
   prefetched?: ReadonlyMap<string, LinkPreviewSnapshot | null>,
 ): Promise<void> {
-  await Promise.all(targets.map((target) => runOne(d1, bucket, spaceId, mealId, target, prefetched)));
+  await Promise.all(
+    targets.map((target) => runOne(d1, bucket, spaceId, mealId, target, prefetched)),
+  );
 }
 
 async function runOne(

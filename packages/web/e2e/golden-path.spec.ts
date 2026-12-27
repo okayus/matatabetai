@@ -12,7 +12,11 @@ import { enableVirtualAuthenticator } from "./helpers/webauthn";
 // リンク 2 種と作り方メモの引き継ぎ）→ ホームの検索（♥ / タグ AND / 料理名の部分一致、URL に残る）→
 // ふりかえりの集計と、札・行からホームへの遷移 → 編集 → 削除（R2 も消える）→ 招待リンク発行 →
 // 別ブラウザが招待から登録 → メンバーに並ぶ → ログアウト → パスキーでログインし直す。ドメインの意味はユニットに譲る。
-test("register → reload → meal record with photos → suggestion → search → lookback → invite → second member → logout → login", async ({ page, browser, baseURL }) => {
+test("register → reload → meal record with photos → suggestion → search → lookback → invite → second member → logout → login", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   await enableVirtualAuthenticator(page);
 
   await page.goto("/register");
@@ -56,8 +60,12 @@ test("register → reload → meal record with photos → suggestion → search 
   await ownerChip.click();
   await composer.getByLabel("タグ").fill("じゃがいも 牛肉");
   // リンク 2 種と作り方メモは併記できる（排他をやめた 3 項目 — ADR-007 §1）
-  await composer.getByRole("textbox", { name: "レシピ URL", exact: true }).fill("https://example.com/recipe/1");
-  await composer.getByRole("textbox", { name: "お店・商品 URL", exact: true }).fill("https://shop.example.com/item/1");
+  await composer
+    .getByRole("textbox", { name: "レシピ URL", exact: true })
+    .fill("https://example.com/recipe/1");
+  await composer
+    .getByRole("textbox", { name: "お店・商品 URL", exact: true })
+    .fill("https://shop.example.com/item/1");
   await composer.getByLabel("作り方メモ").fill("みりんを少し多めに");
   await composer.getByLabel("写真", { exact: true }).setInputFiles([
     { name: "one.png", mimeType: "image/png", buffer: PNG_8x8 },
@@ -193,8 +201,12 @@ test("register → reload → meal record with photos → suggestion → search 
   await expect(composer.getByLabel("料理名")).toHaveValue("肉じゃが");
   // 引き継いだタグは、どれも後ろに区切りが付く（続けて次のタグを打てる — ADR-016 §4）
   await expect(composer.getByLabel("タグ")).toHaveValue("じゃがいも 牛肉 ");
-  await expect(composer.getByRole("textbox", { name: "レシピ URL", exact: true })).toHaveValue("https://example.com/recipe/1");
-  await expect(composer.getByRole("textbox", { name: "お店・商品 URL", exact: true })).toHaveValue("https://shop.example.com/item/1");
+  await expect(composer.getByRole("textbox", { name: "レシピ URL", exact: true })).toHaveValue(
+    "https://example.com/recipe/1",
+  );
+  await expect(composer.getByRole("textbox", { name: "お店・商品 URL", exact: true })).toHaveValue(
+    "https://shop.example.com/item/1",
+  );
   await expect(composer.getByLabel("作り方メモ")).toHaveValue("みりんを少し多めに");
   await expect(composer.getByText(/「肉じゃが」の前回の内容を引き継ぎました/)).toBeVisible();
   // 送らずに閉じても入力は残る（開き直せば続きから）。焦点は開いたボタンへ戻る
@@ -297,9 +309,9 @@ test("register → reload → meal record with photos → suggestion → search 
   await editForm.getByLabel("料理名").fill("肉じゃがリメイク");
   await editForm.getByLabel("タグ").fill("じゃがいも 玉ねぎ");
   await editForm.getByLabel("ひとことメモ").fill("翌日のほうがおいしい");
-  await editForm.getByLabel("写真", { exact: true }).setInputFiles([
-    { name: "three.png", mimeType: "image/png", buffer: PNG_8x8 },
-  ]);
+  await editForm
+    .getByLabel("写真", { exact: true })
+    .setInputFiles([{ name: "three.png", mimeType: "image/png", buffer: PNG_8x8 }]);
   await expect(editForm.locator("img[src*='/photos/']")).toHaveCount(2);
   await editForm.getByRole("button", { name: "保存する" }).click();
   await expect(editForm).toHaveCount(0);
@@ -332,13 +344,22 @@ test("register → reload → meal record with photos → suggestion → search 
   await expect(composer).toBeVisible();
   await expect(composer.getByLabel("料理名")).toHaveValue("肉じゃがリメイク");
   await expect(composer.getByLabel("タグ")).toHaveValue("じゃがいも 玉ねぎ ");
-  await expect(composer.getByRole("textbox", { name: "レシピ URL", exact: true })).toHaveValue("https://example.com/recipe/1");
-  await expect(composer.getByRole("textbox", { name: "お店・商品 URL", exact: true })).toHaveValue("https://shop.example.com/item/1");
+  await expect(composer.getByRole("textbox", { name: "レシピ URL", exact: true })).toHaveValue(
+    "https://example.com/recipe/1",
+  );
+  await expect(composer.getByRole("textbox", { name: "お店・商品 URL", exact: true })).toHaveValue(
+    "https://shop.example.com/item/1",
+  );
   await expect(composer.getByLabel("作り方メモ")).toHaveValue("みりんを少し多めに");
   await expect(composer.getByLabel("ひとことメモ")).toHaveValue("");
-  await expect(composer.getByRole("button", { name: "e2e-owner" })).toHaveAttribute("aria-pressed", "false");
+  await expect(composer.getByRole("button", { name: "e2e-owner" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
   await expect(composer.getByAltText(/選択中の写真/)).toHaveCount(0);
-  await expect(composer.getByText(/「肉じゃがリメイク」（.+の記録）の内容を引き継ぎました/)).toBeVisible();
+  await expect(
+    composer.getByText(/「肉じゃがリメイク」（.+の記録）の内容を引き継ぎました/),
+  ).toBeVisible();
   await composer.getByLabel("食べた日").fill("2026-01-02");
   await composer.getByRole("button", { name: "記録する" }).click();
   await expect(composer).toBeHidden();
@@ -347,7 +368,10 @@ test("register → reload → meal record with photos → suggestion → search 
   await expect(feed.locator("img[src*='/photos/']")).toHaveCount(2);
   // 2 件目は用済み。並びは食べた日の新しい順なので、古い日付の 2 件目が最後
   page.once("dialog", (dialog) => void dialog.accept());
-  await feed.getByRole("button", { name: /削除.*肉じゃがリメイク/ }).last().click();
+  await feed
+    .getByRole("button", { name: /削除.*肉じゃがリメイク/ })
+    .last()
+    .click();
   await expect(feed.getByText("肉じゃがリメイク", { exact: true })).toHaveCount(1);
   await expect(feed.locator("img[src*='/photos/']")).toHaveCount(2);
 

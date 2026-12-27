@@ -12,9 +12,23 @@ export const OTHER_TAG_NAME = "よそのじゃがいも";
 
 export default function globalSetup(): void {
   // migration をローカル state に適用（冪等）してから全消し → 他家族を seed
-  execFileSync("pnpm", ["exec", "wrangler", "d1", "migrations", "apply", "matatabetai", "--local", "--persist-to", ".wrangler/state"], {
-    stdio: "pipe",
-  });
+  execFileSync(
+    "pnpm",
+    [
+      "exec",
+      "wrangler",
+      "d1",
+      "migrations",
+      "apply",
+      "matatabetai",
+      "--local",
+      "--persist-to",
+      ".wrangler/state",
+    ],
+    {
+      stdio: "pipe",
+    },
+  );
   resetLocalDb();
   const t = "2026-01-01T00:00:00.000Z";
   executeLocalSql(

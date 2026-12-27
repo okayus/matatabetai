@@ -254,7 +254,8 @@ function MealsSection({
 
 function emptyMessage(filter: MealFilter): string {
   if (filter.q !== "" || filter.tags.length > 0) return "この絞り込みに合う記録はまだありません。";
-  if (filter.mataTabetai) return "またたべたいはまだありません。「くわしく」で ♡ を押すとここに並びます。";
+  if (filter.mataTabetai)
+    return "またたべたいはまだありません。「くわしく」で ♡ を押すとここに並びます。";
   return "まだ記録がありません。最初のたべたものを記録してみましょう。";
 }
 
@@ -591,7 +592,13 @@ function MealFormDialog({
 // 投稿フォームのサジェスト（requirements 8）。料理名ごとの直近 1 件を新しい順に並べ、
 // 選ぶと前回のリンク 2 種 / 作り方メモ / タグをフォームに複製する（編集してから新規投稿 — ADR-003 §5）。
 // dialog が開いている間だけ mount されるので、読むのは開いたとき（と絞り込みを変えたとき）だけ
-function SuggestionPicker({ spaceId, onPick }: { spaceId: string; onPick: (s: MealSuggestion) => void }) {
+function SuggestionPicker({
+  spaceId,
+  onPick,
+}: {
+  spaceId: string;
+  onPick: (s: MealSuggestion) => void;
+}) {
   const [suggestions, setSuggestions] = useState<MealSuggestion[] | null>(null);
   const [tagList, setTagList] = useState<MealTag[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -642,13 +649,21 @@ function SuggestionPicker({ spaceId, onPick }: { spaceId: string; onPick: (s: Me
                 {s.photo ? (
                   <img
                     className="suggest-card__media"
-                    src={mealPhotoUrl(spaceId, s.mealId, s.photo.id, s.photo.hasThumb ? "thumb" : undefined)}
+                    src={mealPhotoUrl(
+                      spaceId,
+                      s.mealId,
+                      s.photo.id,
+                      s.photo.hasThumb ? "thumb" : undefined,
+                    )}
                     alt=""
                     loading="lazy"
                     decoding="async"
                   />
                 ) : (
-                  <span className="suggest-card__media suggest-card__media--blank" aria-hidden="true">
+                  <span
+                    className="suggest-card__media suggest-card__media--blank"
+                    aria-hidden="true"
+                  >
                     🍚
                   </span>
                 )}

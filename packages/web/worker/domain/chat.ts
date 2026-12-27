@@ -155,7 +155,8 @@ function namesOf(items: readonly { name: string }[]): string {
 }
 
 function describeRecord(meal: ChatMeal, members: readonly ChatMember[]): string {
-  const when = meal.mealType === null ? meal.eatenOn : `${meal.eatenOn}・${MEAL_TYPE_WORD[meal.mealType]}`;
+  const when =
+    meal.mealType === null ? meal.eatenOn : `${meal.eatenOn}・${MEAL_TYPE_WORD[meal.mealType]}`;
   const parts = [`${meal.name}（${when}）`, `タグ: ${namesOf(meal.tags) || "なし"}`];
   const cooks = meal.cooks.flatMap((c) => {
     const i = members.findIndex((m) => m.userId === c.userId);
@@ -207,7 +208,8 @@ export function buildSystemPrompt(ctx: ChatContext): string {
     "",
     "## 家族",
     ...ctx.members.map(
-      (m, i) => `- ${memberRef(i)}: ${m.displayName}${m.userId === ctx.senderId ? "（いま送っている人）" : ""}`,
+      (m, i) =>
+        `- ${memberRef(i)}: ${m.displayName}${m.userId === ctx.senderId ? "（いま送っている人）" : ""}`,
     ),
     "",
     "## 家族がよく使うタグ",
@@ -268,11 +270,18 @@ export function buildAiMessages(ctx: ChatContext, req: ChatRequest): AiMessage[]
     role: t.role,
     text: clip(t.text.trim() || PHOTO_IN_HISTORY, HISTORY_TEXT_CHARS),
   }));
-  const turns = alternate([...history, { role: "user", text: latestMessage(req) || PHOTO_ONLY_NOW }]);
+  const turns = alternate([
+    ...history,
+    { role: "user", text: latestMessage(req) || PHOTO_ONLY_NOW },
+  ]);
   const last = turns[turns.length - 1];
   const earlier: AiMessage[] = turns
     .slice(0, -1)
-    .map((t) => (t.role === "user" ? { role: "user", content: t.text } : { role: "assistant", content: t.text }));
+    .map((t) =>
+      t.role === "user"
+        ? { role: "user", content: t.text }
+        : { role: "assistant", content: t.text },
+    );
   const lastText = last?.text ?? PHOTO_ONLY_NOW;
   const current: AiMessage =
     req.images.length === 0
@@ -294,7 +303,11 @@ export type AiTool = {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
-const stringList = (description: string) => ({ type: "array", items: { type: "string" }, description });
+const stringList = (description: string) => ({
+  type: "array",
+  items: { type: "string" },
+  description,
+});
 
 const mealTypeParam = {
   type: "string",
@@ -318,7 +331,10 @@ export const CHAT_TOOLS: AiTool[] = [
           mealType: mealTypeParam,
           recipeUrls: stringList("送られた URL のうちレシピのページ"),
           shopUrls: stringList("送られた URL のうちお店・商品のページ"),
-          memoFromMessage: { type: "boolean", description: "送られた文がレシピ（材料や手順）なら true" },
+          memoFromMessage: {
+            type: "boolean",
+            description: "送られた文がレシピ（材料や手順）なら true",
+          },
           note: { type: "string", description: "感想などのひとことメモ（短く）" },
           cooks: stringList("作った人の記号（M1 など）"),
           mataTabetai: { type: "boolean", description: "「またたべたい」と言われたら true" },
@@ -344,7 +360,10 @@ export const CHAT_TOOLS: AiTool[] = [
           mealType: mealTypeParam,
           addRecipeUrls: stringList("足すレシピの URL（送られたものだけ）"),
           addShopUrls: stringList("足すお店・商品の URL（送られたものだけ）"),
-          memoFromMessage: { type: "boolean", description: "送られた文（レシピ）を作り方メモにするなら true" },
+          memoFromMessage: {
+            type: "boolean",
+            description: "送られた文（レシピ）を作り方メモにするなら true",
+          },
           note: { type: "string", description: "新しいひとことメモ" },
           cooks: stringList("作った人の記号を全員ぶん（並べ直す）"),
           mataTabetai: { type: "boolean", description: "true で付ける、false で外す" },
@@ -422,7 +441,10 @@ export function readAiReply(raw: unknown): Result<AiReply, "unreadable"> {
   if (legacy.success && (legacy.data.response != null || legacy.data.tool_calls != null)) {
     return ok({
       text: textOf(legacy.data.response),
-      calls: (legacy.data.tool_calls ?? []).map((c) => ({ name: c.name, args: parseArguments(c.arguments) })),
+      calls: (legacy.data.tool_calls ?? []).map((c) => ({
+        name: c.name,
+        args: parseArguments(c.arguments),
+      })),
       usage: null,
     });
   }
@@ -533,7 +555,8 @@ export function clampEatenOn(value: string | undefined, today: EatenOn, fallback
   const parsed = EatenOn.safeParse(value);
   if (!parsed.success) return fallback;
   const inWindow =
-    parsed.data >= addDays(today, -EATEN_ON_PAST_DAYS) && parsed.data <= addDays(today, EATEN_ON_FUTURE_DAYS);
+    parsed.data >= addDays(today, -EATEN_ON_PAST_DAYS) &&
+    parsed.data <= addDays(today, EATEN_ON_FUTURE_DAYS);
   return inWindow ? parsed.data : fallback;
 }
 
@@ -606,7 +629,9 @@ function patchTags(
   const removeKeys = new Set(remove.map((t) => tagKey(t.replace(/^[#＃]/u, ""))));
   const kept = current.filter((name) => !removeKeys.has(tagKey(name)));
   const keptKeys = new Set(kept.map(tagKey));
-  const added = alignTags(add, vocabulary, MAX_TAGS_PER_MEAL).filter((name) => !keptKeys.has(tagKey(name)));
+  const added = alignTags(add, vocabulary, MAX_TAGS_PER_MEAL).filter(
+    (name) => !keptKeys.has(tagKey(name)),
+  );
   return [...kept, ...added].slice(0, MAX_TAGS_PER_MEAL);
 }
 
@@ -622,7 +647,12 @@ export type PlanContext = {
   records: readonly ChatMeal[];
 };
 
-export type RejectReason = "unknown_tool" | "bad_arguments" | "unknown_record" | "invalid_content" | "too_many";
+export type RejectReason =
+  | "unknown_tool"
+  | "bad_arguments"
+  | "unknown_record"
+  | "invalid_content"
+  | "too_many";
 
 export type ChatAction =
   | { kind: "record"; input: MealContentInput; mataTabetai: boolean; withPhotos: boolean }
@@ -644,7 +674,11 @@ function planRecord(raw: unknown, ctx: PlanContext): ChatAction {
   const args = RecordArgs.safeParse(raw);
   if (!args.success) return rejected("bad_arguments");
   const a = args.data;
-  const links = withAddedLinks({ recipeUrls: [], shopUrls: [] }, { recipe: a.recipeUrls, shop: a.shopUrls }, ctx.urls);
+  const links = withAddedLinks(
+    { recipeUrls: [], shopUrls: [] },
+    { recipe: a.recipeUrls, shop: a.shopUrls },
+    ctx.urls,
+  );
   const content = MealContentInput.safeParse({
     name: a.name,
     eatenOn: clampEatenOn(a.eatenOn, ctx.today, ctx.today),
@@ -656,7 +690,12 @@ function planRecord(raw: unknown, ctx: PlanContext): ChatAction {
     cookUserIds: cookIds(a.cooks, ctx.members),
   });
   if (!content.success) return rejected("invalid_content");
-  return { kind: "record", input: content.data, mataTabetai: a.mataTabetai, withPhotos: a.withPhotos };
+  return {
+    kind: "record",
+    input: content.data,
+    mataTabetai: a.mataTabetai,
+    withPhotos: a.withPhotos,
+  };
 }
 
 // 記号は "A" のほか "a"・"Ａ"・"A:" のような書き方も受ける。"Apple" のような語は記号と読まない
@@ -673,7 +712,11 @@ function planUpdate(raw: unknown, ctx: PlanContext): ChatAction {
   const meal = index === null ? undefined : ctx.records[index];
   const mealId = MealId.safeParse(meal?.id);
   if (meal === undefined || !mealId.success) return rejected("unknown_record");
-  const links = withAddedLinks(linkListsOf(meal), { recipe: a.addRecipeUrls, shop: a.addShopUrls }, ctx.urls);
+  const links = withAddedLinks(
+    linkListsOf(meal),
+    { recipe: a.addRecipeUrls, shop: a.addShopUrls },
+    ctx.urls,
+  );
   const content = MealContentInput.safeParse({
     name: a.name ?? meal.name,
     eatenOn: clampEatenOn(a.eatenOn, ctx.today, meal.eatenOn),
@@ -719,7 +762,9 @@ function settle(actions: readonly ChatAction[], ctx: PlanContext): ChatAction[] 
   const chosen = actions.findIndex((a) => a.kind !== "rejected" && a.withPhotos);
   const photoIndex = !ctx.hasImages ? -1 : chosen === -1 ? firstLive : chosen;
   const placed = new Set(
-    actions.flatMap((a) => (a.kind === "rejected" ? [] : [...a.input.recipeUrls, ...a.input.shopUrls])),
+    actions.flatMap((a) =>
+      a.kind === "rejected" ? [] : [...a.input.recipeUrls, ...a.input.shopUrls],
+    ),
   );
   const unplaced = ctx.urls.filter((url) => !placed.has(url));
   return actions.map((a, i): ChatAction => {
@@ -734,7 +779,9 @@ function settle(actions: readonly ChatAction[], ctx: PlanContext): ChatAction[] 
 
 // AI の道具の呼び出し → 書く内容。1 通で書くのは MAX_CHAT_ACTIONS 件まで
 export function planActions(calls: readonly AiCall[], ctx: PlanContext): ChatAction[] {
-  const actions = calls.map((call, i) => (i < MAX_CHAT_ACTIONS ? planOne(call, ctx) : rejected("too_many")));
+  const actions = calls.map((call, i) =>
+    i < MAX_CHAT_ACTIONS ? planOne(call, ctx) : rejected("too_many"),
+  );
   return settle(actions, ctx);
 }
 
@@ -753,7 +800,8 @@ const REJECT_LINE: Record<RejectReason, string> = {
   unknown_tool: RETRY,
   bad_arguments: RETRY,
   invalid_content: RETRY,
-  unknown_record: "どの記録を直すのか分かりませんでした。カードの「くわしく・直す」からも直せます。",
+  unknown_record:
+    "どの記録を直すのか分かりませんでした。カードの「くわしく・直す」からも直せます。",
   too_many: `一度に記録できるのは ${MAX_CHAT_ACTIONS} 品までです。残りはもう一度送ってください。`,
 };
 

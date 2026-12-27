@@ -82,9 +82,19 @@ export function RegisterPage() {
         </div>
         <div className="field">
           <label htmlFor="deviceName">この端末の名前（任意）</label>
-          <input id="deviceName" name="deviceName" maxLength={64} placeholder="例: iPhone" enterKeyHint="done" />
+          <input
+            id="deviceName"
+            name="deviceName"
+            maxLength={64}
+            placeholder="例: iPhone"
+            enterKeyHint="done"
+          />
         </div>
-        <button type="submit" className="btn btn--primary" disabled={busy || (support !== null && !support.ok)}>
+        <button
+          type="submit"
+          className="btn btn--primary"
+          disabled={busy || (support !== null && !support.ok)}
+        >
           パスキーを作って登録
         </button>
         {error && (

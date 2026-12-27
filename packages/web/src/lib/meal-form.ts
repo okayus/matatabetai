@@ -26,7 +26,12 @@ export type MealFormState = {
   cookUserIds: string[];
 };
 
-export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const satisfies readonly MealType[];
+export const MEAL_TYPES = [
+  "breakfast",
+  "lunch",
+  "dinner",
+  "snack",
+] as const satisfies readonly MealType[];
 
 export const MEAL_TYPE_LABEL: Record<MealType, string> = {
   breakfast: "朝",

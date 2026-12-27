@@ -20,7 +20,10 @@ import { mySpacesRoutes } from "./routes/spaces";
 const app = new Hono<AppEnv>();
 
 // CSP はスキームで決まる（本番 https は inline なし）。ORIGIN は deploy 単位で不変なので 1 度だけ作る
-const headersFor = { https: secureHeaders(securityHeaderOptions(true)), http: secureHeaders(securityHeaderOptions(false)) };
+const headersFor = {
+  https: secureHeaders(securityHeaderOptions(true)),
+  http: secureHeaders(securityHeaderOptions(false)),
+};
 app.use("*", (c, next) => (isHttps(c.env.ORIGIN) ? headersFor.https : headersFor.http)(c, next));
 
 app.onError((err, c) => {

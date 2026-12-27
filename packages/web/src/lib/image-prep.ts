@@ -36,7 +36,10 @@ async function encode(bitmap: ImageBitmap, maxPx: number): Promise<PreparedImage
 
 // デコードできないファイル（Chrome / Android の HEIC、壊れたデータ）は null。
 // その場合なにもアップロードせず、呼び出し側が案内を出す
-async function withBitmap<T>(file: File, run: (bitmap: ImageBitmap) => Promise<T>): Promise<T | null> {
+async function withBitmap<T>(
+  file: File,
+  run: (bitmap: ImageBitmap) => Promise<T>,
+): Promise<T | null> {
   let bitmap: ImageBitmap;
   try {
     // from-image が EXIF の orientation を適用する（縦写真が横倒しにならない）

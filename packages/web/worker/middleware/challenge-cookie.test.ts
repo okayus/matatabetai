@@ -7,7 +7,13 @@ const nowSec = () => Math.floor(Date.now() / 1000);
 
 describe("challenge token", () => {
   it("round-trips the signed state", async () => {
-    const state = { kind: "invite", uid: "u", displayName: "d", inviteId: "i", spaceId: "s" } as const;
+    const state = {
+      kind: "invite",
+      uid: "u",
+      displayName: "d",
+      inviteId: "i",
+      spaceId: "s",
+    } as const;
     const token = await signChallengeToken({ challenge: "c", state, exp: nowSec() + 300 }, secret);
     const p = await verifyChallengeToken(token, secret);
     expect(p?.challenge).toBe("c");
@@ -33,7 +39,12 @@ describe("challenge token", () => {
   });
   it("rejects an unknown state kind even with a valid signature", async () => {
     const token = await sign(
-      { challenge: "c", state: { kind: "admin" }, aud: "matatabetai:challenge", exp: nowSec() + 300 },
+      {
+        challenge: "c",
+        state: { kind: "admin" },
+        aud: "matatabetai:challenge",
+        exp: nowSec() + 300,
+      },
       secret,
     );
     expect(await verifyChallengeToken(token, secret)).toBeNull();

@@ -242,7 +242,12 @@ function CookPicker({
   // メンバーを読めていない間は出さない（空の見出しだけが残らないように）
   if (options.length === 0) return null;
   return (
-    <div className="field" role="group" aria-labelledby={`${id}Label`} aria-describedby={`${id}Hint`}>
+    <div
+      className="field"
+      role="group"
+      aria-labelledby={`${id}Label`}
+      aria-describedby={`${id}Hint`}
+    >
       <span id={`${id}Label`} className="field__label">
         作った人
       </span>

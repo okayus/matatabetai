@@ -26,7 +26,9 @@ test("a member of space A gets 404 for space B (API and UI)", async ({ page, bas
   expect(await otherMeals.json()).toEqual({ error: { type: "not_found" } });
 
   // 書き込みも 404（403 でも 500 でもない）。非 GET なので Origin を付ける
-  const write = await page.request.post(`/api/spaces/${OTHER_SPACE_ID}/invites`, { headers: origin });
+  const write = await page.request.post(`/api/spaces/${OTHER_SPACE_ID}/invites`, {
+    headers: origin,
+  });
   expect(write.status()).toBe(404);
   expect(await write.json()).toEqual({ error: { type: "not_found" } });
 
@@ -65,7 +67,9 @@ test("a member of space A gets 404 for space B (API and UI)", async ({ page, bas
 
   // サジェストとタグは集約するぶん space_id を落としやすい。自分のスペースは空のまま
   // （他家族の「よその肉じゃが」もそのタグも混ざらない）
-  expect(await (await page.request.get(`/api/spaces/${mine}/meals/suggestions`)).json()).toEqual([]);
+  expect(await (await page.request.get(`/api/spaces/${mine}/meals/suggestions`)).json()).toEqual(
+    [],
+  );
   expect(await (await page.request.get(`/api/spaces/${mine}/tags`)).json()).toEqual([]);
 
   // 集計とフィルタ付き一覧も同じ集約クラス。他スペースの stats は 404、自分のスペースでは
@@ -78,7 +82,9 @@ test("a member of space A gets 404 for space B (API and UI)", async ({ page, bas
   expect(otherTagStats.status()).toBe(404);
   expect(await otherTagStats.json()).toEqual({ error: { type: "not_found" } });
   expect(await (await page.request.get(`/api/spaces/${mine}/meals/tag-stats`)).json()).toEqual([]);
-  expect(await (await page.request.get(`/api/spaces/${mine}/meals?mataTabetai=1`)).json()).toEqual([]);
+  expect(await (await page.request.get(`/api/spaces/${mine}/meals?mataTabetai=1`)).json()).toEqual(
+    [],
+  );
   expect(
     await (
       await page.request.get(`/api/spaces/${mine}/meals?tags=${encodeURIComponent(OTHER_TAG_NAME)}`)
@@ -86,7 +92,9 @@ test("a member of space A gets 404 for space B (API and UI)", async ({ page, bas
   ).toEqual([]);
   // 料理名の部分一致（ADR-009 §1）も同じ一覧の絞り込み。「よその肉じゃが」は「よその」に掛からない
   expect(
-    await (await page.request.get(`/api/spaces/${mine}/meals?q=${encodeURIComponent("よその")}`)).json(),
+    await (
+      await page.request.get(`/api/spaces/${mine}/meals?q=${encodeURIComponent("よその")}`)
+    ).json(),
   ).toEqual([]);
 
   // 写真ルートも同じ（photo の認可連鎖は meal の space 一致で切れる。R2 には触れない）

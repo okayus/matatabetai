@@ -2,9 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { SESSION_MS, isLocalOrigin, shouldSlide } from "./session";
 
 describe("dev bypass twin guard: isLocalOrigin", () => {
-  it.each(["http://localhost:5573", "http://127.0.0.1:5183", "http://[::1]:3000"])("%s is local", (o) => {
-    expect(isLocalOrigin(o)).toBe(true);
-  });
+  it.each(["http://localhost:5573", "http://127.0.0.1:5183", "http://[::1]:3000"])(
+    "%s is local",
+    (o) => {
+      expect(isLocalOrigin(o)).toBe(true);
+    },
+  );
   it.each(["https://matatabetai.shiraoka.workers.dev", "http://localhost.evil.test", "not a url"])(
     "%s is not local",
     (o) => {

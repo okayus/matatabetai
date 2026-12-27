@@ -162,21 +162,21 @@ describe("urlFieldLabel", () => {
 
 describe("applyCarryOver", () => {
   it("料理名・タグ・リンク 2 種・作り方メモを引き継ぐ（URL は本数ぶん全部）", () => {
-    const form = applyCarryOver(emptyMealForm("2026-09-02"), suggestion({
-      recipeUrls: ["https://example.com/recipe", "https://example.com/recipe2"],
-      shopUrls: ["https://shop.example.com/item"],
-      recipeMemo: "みりん多め",
-      tags: [
-        { id: "t1", name: "じゃがいも" },
-        { id: "t2", name: "牛肉" },
-      ],
-    }));
+    const form = applyCarryOver(
+      emptyMealForm("2026-09-02"),
+      suggestion({
+        recipeUrls: ["https://example.com/recipe", "https://example.com/recipe2"],
+        shopUrls: ["https://shop.example.com/item"],
+        recipeMemo: "みりん多め",
+        tags: [
+          { id: "t1", name: "じゃがいも" },
+          { id: "t2", name: "牛肉" },
+        ],
+      }),
+    );
     expect(form.name).toBe("肉じゃが");
     expect(form.tags).toBe("じゃがいも 牛肉 ");
-    expect(form.recipeUrls).toEqual([
-      "https://example.com/recipe",
-      "https://example.com/recipe2",
-    ]);
+    expect(form.recipeUrls).toEqual(["https://example.com/recipe", "https://example.com/recipe2"]);
     expect(form.shopUrls).toEqual(["https://shop.example.com/item"]);
     expect(form.recipeMemo).toBe("みりん多め");
   });
@@ -217,9 +217,30 @@ describe("carryOverFrom", () => {
         meal({
           note: "おかわりした",
           links: [
-            { id: "l1", kind: "recipe", url: "https://example.com/recipe", preview: { status: "ok", title: "肉じゃが", description: null, siteName: null, hasImage: false } },
-            { id: "l2", kind: "shop", url: "https://shop.example.com/item", preview: { status: "pending" } },
-            { id: "l3", kind: "recipe", url: "https://example.com/recipe2", preview: { status: "failed" } },
+            {
+              id: "l1",
+              kind: "recipe",
+              url: "https://example.com/recipe",
+              preview: {
+                status: "ok",
+                title: "肉じゃが",
+                description: null,
+                siteName: null,
+                hasImage: false,
+              },
+            },
+            {
+              id: "l2",
+              kind: "shop",
+              url: "https://shop.example.com/item",
+              preview: { status: "pending" },
+            },
+            {
+              id: "l3",
+              kind: "recipe",
+              url: "https://example.com/recipe2",
+              preview: { status: "failed" },
+            },
           ],
           recipeMemo: "みりん多め",
           tags: [
@@ -227,7 +248,15 @@ describe("carryOverFrom", () => {
             { id: "t2", name: "牛肉" },
           ],
           cooks: [{ userId: "u2", displayName: "みか" }],
-          photos: [{ id: "p1", width: 1600, height: 1200, hasThumb: true, createdAt: "2026-09-02T10:00:00.000Z" }],
+          photos: [
+            {
+              id: "p1",
+              width: 1600,
+              height: 1200,
+              hasThumb: true,
+              createdAt: "2026-09-02T10:00:00.000Z",
+            },
+          ],
         }),
       ),
     ).toEqual({
@@ -244,7 +273,12 @@ describe("carryOverFrom", () => {
 
   it("フォームに当てると料理の属性だけが変わり、日付・タイミング・メモ・作った人は今回のまま", () => {
     const form = applyCarryOver(
-      { ...emptyMealForm("2026-09-27"), mealType: "lunch", note: "今日のメモ", cookUserIds: ["u9"] },
+      {
+        ...emptyMealForm("2026-09-27"),
+        mealType: "lunch",
+        note: "今日のメモ",
+        cookUserIds: ["u9"],
+      },
       carryOverFrom(
         meal({
           eatenOn: "2026-09-02",
@@ -281,10 +315,14 @@ describe("formatTagInput", () => {
   it("タグ入力欄に戻せる形にする。どのタグの後ろにも区切りを置く（最後のタグを入力途中にしない — ADR-016 §4）", () => {
     expect(formatTagInput([{ id: "t1", name: "じゃがいも" }])).toBe("じゃがいも ");
     expect(formatTagInput([])).toBe("");
-    expect(parseTagInput(formatTagInput([{ id: "t1", name: "牛肉" }, { id: "t2", name: "玉ねぎ" }]))).toEqual([
-      "牛肉",
-      "玉ねぎ",
-    ]);
+    expect(
+      parseTagInput(
+        formatTagInput([
+          { id: "t1", name: "牛肉" },
+          { id: "t2", name: "玉ねぎ" },
+        ]),
+      ),
+    ).toEqual(["牛肉", "玉ねぎ"]);
   });
 });
 
@@ -297,9 +335,30 @@ describe("mealFormFrom", () => {
         meal({
           note: "おかわりした",
           links: [
-            { id: "l1", kind: "recipe", url: "https://example.com/recipe", preview: { status: "ok", title: "肉じゃが", description: null, siteName: null, hasImage: false } },
-            { id: "l2", kind: "recipe", url: "https://example.com/recipe2", preview: { status: "failed" } },
-            { id: "l3", kind: "shop", url: "https://shop.example.com/item", preview: { status: "pending" } },
+            {
+              id: "l1",
+              kind: "recipe",
+              url: "https://example.com/recipe",
+              preview: {
+                status: "ok",
+                title: "肉じゃが",
+                description: null,
+                siteName: null,
+                hasImage: false,
+              },
+            },
+            {
+              id: "l2",
+              kind: "recipe",
+              url: "https://example.com/recipe2",
+              preview: { status: "failed" },
+            },
+            {
+              id: "l3",
+              kind: "shop",
+              url: "https://shop.example.com/item",
+              preview: { status: "pending" },
+            },
           ],
           recipeMemo: "みりん多め",
           tags: [
@@ -322,7 +381,7 @@ describe("mealFormFrom", () => {
     });
   });
 
-  it("無い値は空欄（null を文字列 \"null\" にしない）", () => {
+  it('無い値は空欄（null を文字列 "null" にしない）', () => {
     const form = mealFormFrom(meal({ mealType: null }));
     expect(form.mealType).toBe("");
     expect(form.recipeUrls).toEqual([""]);
@@ -337,7 +396,12 @@ describe("mealFormFrom", () => {
     const original = meal({
       note: "おかわりした",
       links: [
-        { id: "l1", kind: "recipe", url: "https://example.com/recipe", preview: { status: "failed" } },
+        {
+          id: "l1",
+          kind: "recipe",
+          url: "https://example.com/recipe",
+          preview: { status: "failed" },
+        },
       ],
       recipeMemo: "みりん多め",
       tags: [{ id: "t1", name: "じゃがいも" }],

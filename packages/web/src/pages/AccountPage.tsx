@@ -57,7 +57,14 @@ export function AccountPage({ me }: { me: Me }) {
         <h2>表示名</h2>
         <div className="field">
           <label htmlFor="displayName">表示名</label>
-          <input id="displayName" name="displayName" required maxLength={32} defaultValue={me.displayName} autoComplete="nickname" />
+          <input
+            id="displayName"
+            name="displayName"
+            required
+            maxLength={32}
+            defaultValue={me.displayName}
+            autoComplete="nickname"
+          />
         </div>
         <button type="submit" className="btn">
           保存
@@ -91,7 +98,8 @@ function SpacesSection({ spaces }: { spaces: SpaceSummary[] }) {
             <div className="stack stack--tight">
               <strong>{s.name}</strong>
               <span className="muted">
-                <span className="badge">{s.role === "owner" ? "オーナー" : "メンバー"}</span> {s.memberCount} 人
+                <span className="badge">{s.role === "owner" ? "オーナー" : "メンバー"}</span>{" "}
+                {s.memberCount} 人
               </span>
             </div>
             <Link href={`/spaces/${s.id}/settings`} className="btn btn--ghost">
@@ -222,7 +230,8 @@ function PasskeysSection({ me }: { me: Me }) {
     <div className="card stack">
       <h2>パスキー</h2>
       <p className="muted">
-        端末をなくしても入れるように、2 つ以上の端末（または同期されるパスキー）を登録しておくのがおすすめです。
+        端末をなくしても入れるように、2
+        つ以上の端末（または同期されるパスキー）を登録しておくのがおすすめです。
       </p>
       <ul className="list">
         {items.map((c) => (
@@ -232,11 +241,21 @@ function PasskeysSection({ me }: { me: Me }) {
                 <label htmlFor={`name-${c.id}`} className="visually-hidden">
                   端末の名前
                 </label>
-                <input id={`name-${c.id}`} name="deviceName" required maxLength={64} defaultValue={c.deviceName ?? ""} />
+                <input
+                  id={`name-${c.id}`}
+                  name="deviceName"
+                  required
+                  maxLength={64}
+                  defaultValue={c.deviceName ?? ""}
+                />
                 <button type="submit" className="btn btn--small">
                   保存
                 </button>
-                <button type="button" className="btn btn--ghost btn--small" onClick={() => setEditing(null)}>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--small"
+                  onClick={() => setEditing(null)}
+                >
                   やめる
                 </button>
               </form>
@@ -245,13 +264,17 @@ function PasskeysSection({ me }: { me: Me }) {
                 <div className="stack stack--tight">
                   <strong>{c.deviceName ?? "名前のないパスキー"}</strong>
                   <span className="muted">
-                    <span className="badge">{c.backedUp ? "同期あり" : "この端末だけ"}</span>{" "}
-                    登録 {formatDateTime(c.createdAt)}
+                    <span className="badge">{c.backedUp ? "同期あり" : "この端末だけ"}</span> 登録{" "}
+                    {formatDateTime(c.createdAt)}
                     {c.lastUsedAt && ` ・ 最終使用 ${formatDateTime(c.lastUsedAt)}`}
                   </span>
                 </div>
                 <div className="row">
-                  <button type="button" className="btn btn--ghost btn--small" onClick={() => setEditing(c.id)}>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small"
+                    onClick={() => setEditing(c.id)}
+                  >
                     名前
                   </button>
                   <button

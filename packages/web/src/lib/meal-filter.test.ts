@@ -14,7 +14,9 @@ describe("parseMealFilter", () => {
     expect(isEmptyMealFilter(parseMealFilter(""))).toBe(true);
   });
   it("q / tags（繰り返し）/ mataTabetai=1 を読む", () => {
-    expect(parseMealFilter("?q=%E3%82%AB%E3%83%AC%E3%83%BC&tags=鶏肉&tags=玉ねぎ&mataTabetai=1")).toEqual({
+    expect(
+      parseMealFilter("?q=%E3%82%AB%E3%83%AC%E3%83%BC&tags=鶏肉&tags=玉ねぎ&mataTabetai=1"),
+    ).toEqual({
       q: "カレー",
       mataTabetai: true,
       tags: ["鶏肉", "玉ねぎ"],
@@ -53,6 +55,10 @@ describe("toggleFilterTag", () => {
     const base = { q: "カレー", mataTabetai: true, tags: ["鶏肉"] };
     const added = toggleFilterTag(base, "玉ねぎ");
     expect(added).toEqual({ q: "カレー", mataTabetai: true, tags: ["鶏肉", "玉ねぎ"] });
-    expect(toggleFilterTag(added, "鶏肉")).toEqual({ q: "カレー", mataTabetai: true, tags: ["玉ねぎ"] });
+    expect(toggleFilterTag(added, "鶏肉")).toEqual({
+      q: "カレー",
+      mataTabetai: true,
+      tags: ["玉ねぎ"],
+    });
   });
 });

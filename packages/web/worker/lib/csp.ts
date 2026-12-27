@@ -23,6 +23,10 @@ export function securityHeaderOptions(https: boolean) {
     // 本番は同一ホストだけ。http のときは無意味なので出さない
     strictTransportSecurity: https ? "max-age=31536000; includeSubDomains" : false,
     crossOriginEmbedderPolicy: false,
-    permissionsPolicy: { camera: [] as string[], microphone: [] as string[], geolocation: [] as string[] },
+    permissionsPolicy: {
+      camera: [] as string[],
+      microphone: [] as string[],
+      geolocation: [] as string[],
+    },
   };
 }

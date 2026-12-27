@@ -3,9 +3,11 @@ import { formatTagInput } from "./meal-form";
 import { splitTagInput, tagCandidates, tagKey, toggleTagInput } from "./tag-input";
 
 // よく使う順に並んだ語彙
-const vocabulary = ["玉ねぎ", "じゃがいも", "にんじん", "新じゃが", "たまご", "トマト"].map((name) => ({
-  name,
-}));
+const vocabulary = ["玉ねぎ", "じゃがいも", "にんじん", "新じゃが", "たまご", "トマト"].map(
+  (name) => ({
+    name,
+  }),
+);
 const names = (input: string, limit?: number) =>
   tagCandidates(vocabulary, input, limit).map((c) => c.name);
 const selected = (input: string) =>
@@ -45,7 +47,12 @@ describe("splitTagInput", () => {
 
   it("引き継ぎ・編集の初期値（formatTagInput）は全部が確定として読まれる", () => {
     expect(
-      splitTagInput(formatTagInput([{ id: "t1", name: "じゃがいも" }, { id: "t2", name: "牛肉" }])),
+      splitTagInput(
+        formatTagInput([
+          { id: "t1", name: "じゃがいも" },
+          { id: "t2", name: "牛肉" },
+        ]),
+      ),
     ).toEqual({ entered: ["じゃがいも", "牛肉"], draft: "" });
   });
 });

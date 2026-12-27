@@ -61,7 +61,12 @@ function AcceptView({
       <p>
         <strong>{displayName}</strong> として、招待されたスペースに参加します。
       </p>
-      <button type="button" className="btn btn--primary" onClick={() => void join()} disabled={busy}>
+      <button
+        type="button"
+        className="btn btn--primary"
+        onClick={() => void join()}
+        disabled={busy}
+      >
         参加する
       </button>
       {error && (
@@ -125,13 +130,30 @@ function RegisterViaInvite({ token }: { token: string }) {
       <form className="stack" onSubmit={(e) => void onSubmit(e)}>
         <div className="field">
           <label htmlFor="displayName">表示名</label>
-          <input id="displayName" name="displayName" required maxLength={32} autoComplete="nickname" enterKeyHint="next" />
+          <input
+            id="displayName"
+            name="displayName"
+            required
+            maxLength={32}
+            autoComplete="nickname"
+            enterKeyHint="next"
+          />
         </div>
         <div className="field">
           <label htmlFor="deviceName">この端末の名前（任意）</label>
-          <input id="deviceName" name="deviceName" maxLength={64} placeholder="例: iPhone" enterKeyHint="done" />
+          <input
+            id="deviceName"
+            name="deviceName"
+            maxLength={64}
+            placeholder="例: iPhone"
+            enterKeyHint="done"
+          />
         </div>
-        <button type="submit" className="btn btn--primary" disabled={busy || (support !== null && !support.ok)}>
+        <button
+          type="submit"
+          className="btn btn--primary"
+          disabled={busy || (support !== null && !support.ok)}
+        >
           パスキーを作って参加
         </button>
         {error && (
@@ -142,7 +164,12 @@ function RegisterViaInvite({ token }: { token: string }) {
       </form>
       <div className="card stack">
         <p className="muted">すでにアカウントがある方は、ログインしてから参加します。</p>
-        <button type="button" className="btn" onClick={() => void existing.login()} disabled={existing.busy}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => void existing.login()}
+          disabled={existing.busy}
+        >
           パスキーでログインして参加
         </button>
         {existing.error && (

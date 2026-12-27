@@ -49,4 +49,3 @@ export async function listMembers(db: Db, spaceId: string): Promise<MemberSummar
     .where(eq(spaceMembers.spaceId, spaceId))
     .orderBy(spaceMembers.createdAt);
 }
-

@@ -102,7 +102,9 @@ export async function listMeals(
         filter.mataTabetaiOnly ? eq(meals.mataTabetai, true) : undefined,
         keys.length === 0 ? undefined : inArray(meals.id, mealIdsWithAllTags(db, spaceId, keys)),
         // SQLite の LIKE は文字単位で、両辺とも正規形なので大文字小文字の差は残っていない
-        needle === "" ? undefined : sql`${meals.nameNormalized} like ${likePattern(needle)} escape '\\'`,
+        needle === ""
+          ? undefined
+          : sql`${meals.nameNormalized} like ${likePattern(needle)} escape '\\'`,
       ),
     )
     .orderBy(desc(meals.eatenOn), desc(meals.createdAt))
@@ -232,9 +234,10 @@ export async function listSuggestions(
         rank: sql<number>`row_number() over (partition by ${meals.nameNormalized} order by ${meals.eatenOn} desc, ${meals.createdAt} desc)`.as(
           "rank",
         ),
-        everMataTabetai: sql<number>`max(${meals.mataTabetai}) over (partition by ${meals.nameNormalized})`.as(
-          "ever_mata_tabetai",
-        ),
+        everMataTabetai:
+          sql<number>`max(${meals.mataTabetai}) over (partition by ${meals.nameNormalized})`.as(
+            "ever_mata_tabetai",
+          ),
       })
       .from(meals)
       .where(
@@ -308,9 +311,10 @@ export async function aggregateMealNames(
           "rank",
         ),
         count: sql<number>`count(*) over (partition by ${meals.nameNormalized})`.as("count"),
-        everMataTabetai: sql<number>`max(${meals.mataTabetai}) over (partition by ${meals.nameNormalized})`.as(
-          "ever_mata_tabetai",
-        ),
+        everMataTabetai:
+          sql<number>`max(${meals.mataTabetai}) over (partition by ${meals.nameNormalized})`.as(
+            "ever_mata_tabetai",
+          ),
       })
       .from(meals)
       .where(
@@ -334,7 +338,10 @@ export async function aggregateMealNames(
     .where(eq(ranked.rank, 1))
     .orderBy(desc(ranked.count), desc(ranked.lastEatenOn), asc(ranked.nameNormalized))
     .limit(MEAL_STATS_LIMIT);
-  return rows.map(({ everMataTabetai, ...rest }) => ({ ...rest, mataTabetai: everMataTabetai > 0 }));
+  return rows.map(({ everMataTabetai, ...rest }) => ({
+    ...rest,
+    mataTabetai: everMataTabetai > 0,
+  }));
 }
 
 // 食材タグの期間集計（タグクラウド）。料理名の集計と同じ期間・同じ並びの規則で、

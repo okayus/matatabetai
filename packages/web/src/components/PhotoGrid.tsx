@@ -82,7 +82,9 @@ function PhotoCell({
       {meal.photos.map((p, i) => (
         <img
           key={p.id}
-          className={i === shown ? "photo-cell__photo photo-cell__photo--shown" : "photo-cell__photo"}
+          className={
+            i === shown ? "photo-cell__photo photo-cell__photo--shown" : "photo-cell__photo"
+          }
           src={mealPhotoUrl(spaceId, meal.id, p.id, p.hasThumb ? "thumb" : undefined)}
           alt=""
           loading="lazy"

@@ -150,7 +150,9 @@ export function userHandle(userId: string): string {
 }
 
 export async function signalUnknownCredential(credentialId: string): Promise<void> {
-  await statics()?.signalUnknownCredential?.({ rpId: rpId(), credentialId }).catch(() => {});
+  await statics()
+    ?.signalUnknownCredential?.({ rpId: rpId(), credentialId })
+    .catch(() => {});
 }
 
 export async function signalAcceptedCredentials(userId: string, ids: string[]): Promise<void> {

@@ -197,8 +197,10 @@ export const addCredentialBegin = (deviceName: string | null) =>
   post<{ options: PublicKeyCredentialCreationOptionsJSON }>("/api/auth/credentials/add/begin", {
     deviceName,
   });
-export const addCredentialVerify = (response: RegistrationResponseJSON, deviceName: string | null) =>
-  post<{ id: string }>("/api/auth/credentials/add/verify", { response, deviceName });
+export const addCredentialVerify = (
+  response: RegistrationResponseJSON,
+  deviceName: string | null,
+) => post<{ id: string }>("/api/auth/credentials/add/verify", { response, deviceName });
 export const renameCredential = (id: string, deviceName: string) =>
   patch<{ id: string; deviceName: string }>(`/api/auth/credentials/${encodeURIComponent(id)}`, {
     deviceName,
@@ -208,10 +210,12 @@ export const deleteCredential = (id: string) =>
 
 // --- spaces -------------------------------------------------------------------------------
 export const listSpaces = () => api<SpaceSummary[]>("/api/spaces");
-export const createSpace = (name: string) => post<{ id: string; name: string }>("/api/spaces", { name });
+export const createSpace = (name: string) =>
+  post<{ id: string; name: string }>("/api/spaces", { name });
 export const getSpace = (spaceId: string) => api<SpaceDetail>(`/api/spaces/${spaceId}`);
 // スペースのメンバー（作った人の札の語彙）。所属していれば誰でも読める
-export const listSpaceMembers = (spaceId: string) => api<Member[]>(`/api/spaces/${spaceId}/members`);
+export const listSpaceMembers = (spaceId: string) =>
+  api<Member[]>(`/api/spaces/${spaceId}/members`);
 export const renameSpace = (spaceId: string, name: string) =>
   patch<{ id: string; name: string }>(`/api/spaces/${spaceId}`, { name });
 export const removeMember = (spaceId: string, userId: string) =>
@@ -270,7 +274,9 @@ export const deleteMeal = (spaceId: string, mealId: string) =>
 // タグは同じ名前を繰り返して渡す（?tags=a&tags=b の AND 絞り込み）
 export const listMealSuggestions = (spaceId: string, tagNames: readonly string[]) => {
   const query = new URLSearchParams(tagNames.map((name) => ["tags", name])).toString();
-  return api<MealSuggestion[]>(`/api/spaces/${spaceId}/meals/suggestions${query ? `?${query}` : ""}`);
+  return api<MealSuggestion[]>(
+    `/api/spaces/${spaceId}/meals/suggestions${query ? `?${query}` : ""}`,
+  );
 };
 // よく使う順。既定は絞り込みの札に出す上位だけで、all はタグ入力の候補が使う語彙の全部（ADR-016 §2）
 export const listSpaceTags = (spaceId: string, opts: { all?: boolean } = {}) =>
@@ -278,12 +284,7 @@ export const listSpaceTags = (spaceId: string, opts: { all?: boolean } = {}) =>
 
 // --- meal photos --------------------------------------------------------------------------
 // 写真は private R2 を Worker 経由で配る。<img src> は同一オリジンなので cookie が自動で付く
-export const mealPhotoUrl = (
-  spaceId: string,
-  mealId: string,
-  photoId: string,
-  variant?: "thumb",
-) =>
+export const mealPhotoUrl = (spaceId: string, mealId: string, photoId: string, variant?: "thumb") =>
   `/api/spaces/${spaceId}/meals/${mealId}/photos/${photoId}${variant === "thumb" ? "?variant=thumb" : ""}`;
 
 // FormData は素の fetch で送る（boundary は fetch が付ける。Content-Type を手で書かない）
@@ -327,15 +328,19 @@ export type ChatReply = { reply: string; meals: Meal[]; photoMealId: string | nu
 export const sendChat = (spaceId: string, body: ChatBody) =>
   post<ChatReply>(`/api/spaces/${spaceId}/chat`, body);
 
-export const listInvites = (spaceId: string) => api<PendingInvite[]>(`/api/spaces/${spaceId}/invites`);
-export const issueInvite = (spaceId: string) => post<IssuedInvite>(`/api/spaces/${spaceId}/invites`);
+export const listInvites = (spaceId: string) =>
+  api<PendingInvite[]>(`/api/spaces/${spaceId}/invites`);
+export const issueInvite = (spaceId: string) =>
+  post<IssuedInvite>(`/api/spaces/${spaceId}/invites`);
 export const revokeInvite = (spaceId: string, inviteId: string) =>
   del<Record<string, never>>(`/api/spaces/${spaceId}/invites/${inviteId}`);
-export const acceptInvite = (token: string) => post<{ spaceId: string }>("/api/invites/accept", { token });
+export const acceptInvite = (token: string) =>
+  post<{ spaceId: string }>("/api/invites/accept", { token });
 
 // 画面に出す日本語。type はサーバーの AppError["type"]
 export function describeFailure(f: ApiFailure): string {
-  if (f.kind === "network") return "通信できませんでした。電波の良いところでもう一度試してください。";
+  if (f.kind === "network")
+    return "通信できませんでした。電波の良いところでもう一度試してください。";
   switch (f.type) {
     case "registration_closed":
       return "登録は受け付けていません。登録トークンを確認してください。";

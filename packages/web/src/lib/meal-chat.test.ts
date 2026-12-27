@@ -81,8 +81,16 @@ describe("rememberRecords", () => {
 describe("draftFromMessage", () => {
   it("短い 1 行は料理名、URL はレシピの URL", () => {
     expect(draftFromMessage("カレー")).toEqual({ name: "カレー", recipeUrls: [], recipeMemo: "" });
-    expect(draftFromMessage(`${RECIPE}`)).toEqual({ name: "", recipeUrls: [RECIPE], recipeMemo: "" });
-    expect(draftFromMessage(`カレー ${RECIPE}。`)).toEqual({ name: "カレー", recipeUrls: [RECIPE], recipeMemo: "" });
+    expect(draftFromMessage(`${RECIPE}`)).toEqual({
+      name: "",
+      recipeUrls: [RECIPE],
+      recipeMemo: "",
+    });
+    expect(draftFromMessage(`カレー ${RECIPE}。`)).toEqual({
+      name: "カレー",
+      recipeUrls: [RECIPE],
+      recipeMemo: "",
+    });
   });
 
   it("複数行や長い文は作り方メモにする", () => {
@@ -101,17 +109,29 @@ describe("draftFromMessage", () => {
 
 describe("fallbackReason", () => {
   it("AI が使えない・送りすぎは名前で、それ以外の失敗は一括りにする", () => {
-    expect(fallbackReason({ kind: "http", status: 503, type: "ai_unavailable", message: "" })).toBe("ai_unavailable");
-    expect(fallbackReason({ kind: "http", status: 429, type: "rate_limited", message: "" })).toBe("rate_limited");
-    expect(fallbackReason({ kind: "http", status: 500, type: "internal", message: "" })).toBe("failed");
+    expect(fallbackReason({ kind: "http", status: 503, type: "ai_unavailable", message: "" })).toBe(
+      "ai_unavailable",
+    );
+    expect(fallbackReason({ kind: "http", status: 429, type: "rate_limited", message: "" })).toBe(
+      "rate_limited",
+    );
+    expect(fallbackReason({ kind: "http", status: 500, type: "internal", message: "" })).toBe(
+      "failed",
+    );
     expect(fallbackReason({ kind: "network", message: "offline" })).toBe("failed");
   });
 });
 
 describe("upsertMeals", () => {
   it("直した記録は差し替え、新しい記録は足して、食べた日の新しい順に並べ直す", () => {
-    const list = [meal({ id: "a", eatenOn: "2026-12-04" }), meal({ id: "b", eatenOn: "2026-12-01" })];
-    const written = [meal({ id: "b", name: "肉じゃが", eatenOn: "2026-12-05" }), meal({ id: "c", eatenOn: "2026-12-03" })];
+    const list = [
+      meal({ id: "a", eatenOn: "2026-12-04" }),
+      meal({ id: "b", eatenOn: "2026-12-01" }),
+    ];
+    const written = [
+      meal({ id: "b", name: "肉じゃが", eatenOn: "2026-12-05" }),
+      meal({ id: "c", eatenOn: "2026-12-03" }),
+    ];
     expect(upsertMeals(list, written).map((m) => [m.id, m.name])).toEqual([
       ["b", "肉じゃが"],
       ["a", "カレー"],
@@ -127,6 +147,8 @@ describe("applyChatDraft", () => {
       ...form,
       recipeUrls: [RECIPE],
     });
-    expect(applyChatDraft(form, { name: "カレー", recipeUrls: [], recipeMemo: "" }).name).toBe("カレー");
+    expect(applyChatDraft(form, { name: "カレー", recipeUrls: [], recipeMemo: "" }).name).toBe(
+      "カレー",
+    );
   });
 });
