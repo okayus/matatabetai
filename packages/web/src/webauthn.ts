@@ -116,7 +116,7 @@ export async function createPasskey(
   if (!pkc?.parseCreationOptionsFromJSON) return err({ kind: "unsupported" });
   try {
     const publicKey = pkc.parseCreationOptionsFromJSON(options);
-    const cred = (await navigator.credentials.create({ publicKey })) as JsonCredential | null;
+    const cred: JsonCredential | null = await navigator.credentials.create({ publicKey });
     if (!cred?.toJSON) return err({ kind: "unsupported" });
     return ok(cred.toJSON() as RegistrationResponseJSON);
   } catch (e) {
@@ -132,7 +132,7 @@ export async function getPasskey(
   if (!pkc?.parseRequestOptionsFromJSON) return err({ kind: "unsupported" });
   try {
     const publicKey = pkc.parseRequestOptionsFromJSON(options);
-    const cred = (await navigator.credentials.get({ publicKey })) as JsonCredential | null;
+    const cred: JsonCredential | null = await navigator.credentials.get({ publicKey });
     if (!cred?.toJSON) return err({ kind: "unsupported" });
     return ok(cred.toJSON() as AuthenticationResponseJSON);
   } catch (e) {

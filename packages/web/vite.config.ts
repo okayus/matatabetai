@@ -1,9 +1,14 @@
-import { defineConfig } from "vite";
+import { defineConfig, lazyPlugins } from "vite-plus";
 import react from "@vitejs/plugin-react";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
 export default defineConfig({
-  plugins: [
+  // ユニットテストは純粋関数だけ（IO / D1 / HTTP なし）。配線は e2e（Playwright）が見る。
+  test: {
+    include: ["worker/**/*.test.ts", "src/**/*.test.ts"],
+    environment: "node",
+  },
+  plugins: lazyPlugins(() => [
     react(),
     cloudflare({
       configPath: "./wrangler.jsonc",
@@ -11,7 +16,7 @@ export default defineConfig({
       // 切っておけば dev は起動し、チャットは「AI が使えない」経路になる（ADR-015 §8）
       remoteBindings: false,
     }),
-  ],
+  ]),
   server: {
     port: 5173,
   },

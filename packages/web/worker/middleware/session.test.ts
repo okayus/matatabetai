@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { SESSION_MS, isLocalOrigin, shouldSlide } from "./session";
 
 describe("dev bypass twin guard: isLocalOrigin", () => {

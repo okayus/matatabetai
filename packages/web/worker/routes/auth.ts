@@ -157,7 +157,7 @@ export const authRoutes = new Hono<AppEnv>()
     }
     const v = await verifyRegistration(
       c.env,
-      parsed.value.response as RegistrationResponseJSON,
+      parsed.value.response,
       ch.challenge,
     );
     if (!("verified" in v)) return fail(c, v);
@@ -298,7 +298,7 @@ export const authRoutes = new Hono<AppEnv>()
     }
     const v = await verifyRegistration(
       c.env,
-      parsed.value.response as RegistrationResponseJSON,
+      parsed.value.response,
       ch.challenge,
     );
     if (!("verified" in v)) return fail(c, v);
